@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CUPRUM — Hub</title>
+<link rel="prefetch" href="/prediction">
+<link rel="prefetch" href="/realtime">
+<link rel="prefetch" href="/news">
+<link rel="prefetch" href="/research">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cu:#C97D10;--cu-lt:#F5A623;--cu-pale:#F5A62312;--cu-line:#F5A62328;--cu-glow:#E8900038;
+  --up:#00D68F;--dn:#FF3B5C;
+  --bg:#06070A;--bg2:#0A0C10;--bg3:#0F1218;--bg4:#141820;
+  --border:#1A2030;--border2:#242E40;
+  --text:#F2F4FC;--muted:#8A96B0;--dim:#4A5870;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'Bebas Neue','Arial Narrow',sans-serif;
+  --mono:'DM Mono','Courier New',monospace;
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--serif);font-size:16px;
+  min-height:100vh;overflow-x:hidden;
+  display:flex;flex-direction:column;
+}
+
+/* grain overlay */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  background-size:160px;opacity:0.5;
+}
+body::after{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 45% at 50% 0%,#B8720E0E 0%,transparent 65%);
+}
+
+/* ── TOPBAR ── */
+.topbar{
+  position:sticky;top:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 36px;height:60px;
+  border-bottom:1px solid var(--border);
+  background:rgba(6,7,10,0.96);
+  backdrop-filter:blur(18px);
+}
+.logo{
+  display:flex;align-items:center;gap:11px;
+  font-family:var(--sans);font-size:22px;letter-spacing:3px;color:var(--cu-lt);
+  text-decoration:none;
+}
+.logo-orb{
+  width:24px;height:24px;border-radius:50%;flex-shrink:0;
+  background:conic-gradient(var(--cu-lt) 0deg,var(--cu) 140deg,#5C3606 260deg,var(--cu-lt) 360deg);
+  box-shadow:0 0 12px #F5A62340;
+}
+.logo-sub{font-family:var(--mono);font-size:7px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;display:block;margin-top:-4px}
+.topbar-right{display:flex;align-items:center;gap:24px}
+.topbar-ticker{
+  font-family:var(--mono);font-size:11px;
+  display:flex;align-items:center;gap:8px;
+  padding:6px 14px;border:1px solid var(--border);border-radius:4px;
+  background:var(--bg3);
+}
+.tick-label{color:var(--muted);font-size:9px;letter-spacing:1.5px;text-transform:uppercase}
+.tick-val{color:var(--cu-lt);font-weight:500}
+.user-chip{
+  display:flex;align-items:center;gap:8px;
+  font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:1px;
+}
+.user-avatar{
+  width:30px;height:30px;border-radius:50%;
+  background:linear-gradient(135deg,var(--cu) 0%,#5C3606 100%);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--sans);font-size:13px;color:#000;letter-spacing:0;
+}
+.btn-logout{
+  font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;
+  padding:7px 16px;border:1px solid var(--border);border-radius:3px;
+  background:transparent;color:var(--muted);cursor:pointer;
+  transition:border-color 0.2s,color 0.2s;
+}
+.btn-logout:hover{border-color:var(--cu);color:var(--cu-lt)}
+
+/* ── SHELL ── */
+.shell{position:relative;z-index:1;flex:1;display:flex;flex-direction:column}
+
+/* ── HUB HEADER ── */
+.hub-header{
+  padding:60px 60px 40px;
+  border-bottom:1px solid var(--border);
+}
+.hub-eyebrow{
+  font-family:var(--mono);font-size:9px;letter-spacing:3px;text-transform:uppercase;
+  color:var(--cu);margin-bottom:14px;
+  display:flex;align-items:center;gap:10px;
+}
+.hub-eyebrow::before{content:'';display:block;width:32px;height:1px;background:var(--cu)}
+.hub-title{
+  font-family:var(--sans);font-size:clamp(36px,4vw,58px);letter-spacing:3px;
+  color:var(--text);line-height:1;margin-bottom:10px;
+}
+.hub-title em{color:var(--cu-lt);font-style:normal}
+.hub-sub{
+  font-family:var(--serif);font-size:16px;font-style:italic;
+  color:var(--muted);line-height:1.6;max-width:560px;
+}
+
+/* ── CARDS GRID ── */
+.hub-grid{
+  flex:1;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  grid-template-rows:1fr 1fr;
+  gap:0;
+  padding:48px 52px;
+  gap:28px;
+}
+
+/* ── SINGLE CARD ── */
+.hub-card{
+  position:relative;
+  border:1px solid var(--border);
+  border-radius:20px;
+  background:var(--bg2);
+  padding:44px 44px 40px;
+  cursor:pointer;
+  text-decoration:none;color:inherit;
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  transition:border-color 0.35s, transform 0.35s, box-shadow 0.35s;
+  min-height:260px;
+}
+.hub-card::before{
+  content:'';
+  position:absolute;inset:0;border-radius:20px;
+  opacity:0;transition:opacity 0.4s;
+  pointer-events:none;
+}
+.hub-card:hover{
+  border-color:var(--cu);
+  transform:translateY(-4px);
+  box-shadow:0 24px 64px #00000060, 0 0 0 1px var(--cu-line);
+}
+.hub-card:hover::before{opacity:1}
+
+/* card colour accents */
+.hub-card[data-c="prediction"]::before{background:radial-gradient(ellipse 80% 60% at 20% 20%,#F5A62310 0%,transparent 60%)}
+.hub-card[data-c="realtime"]::before  {background:radial-gradient(ellipse 80% 60% at 80% 20%,#4FC3F710 0%,transparent 60%)}
+.hub-card[data-c="news"]::before      {background:radial-gradient(ellipse 80% 60% at 20% 80%,#00D68F10 0%,transparent 60%)}
+.hub-card[data-c="research"]::before  {background:radial-gradient(ellipse 80% 60% at 80% 80%,#CE93D810 0%,transparent 60%)}
+
+.hub-card[data-c="prediction"]:hover{border-color:#F5A623;box-shadow:0 24px 64px #00000060,0 0 0 1px #F5A62330,0 0 40px #F5A62310}
+.hub-card[data-c="realtime"]:hover  {border-color:#4FC3F7;box-shadow:0 24px 64px #00000060,0 0 0 1px #4FC3F730,0 0 40px #4FC3F710}
+.hub-card[data-c="news"]:hover      {border-color:#00D68F;box-shadow:0 24px 64px #00000060,0 0 0 1px #00D68F30,0 0 40px #00D68F10}
+.hub-card[data-c="research"]:hover  {border-color:#CE93D8;box-shadow:0 24px 64px #00000060,0 0 0 1px #CE93D830,0 0 40px #CE93D810}
+
+/* card number badge */
+.card-num{
+  position:absolute;top:28px;right:32px;
+  font-family:var(--sans);font-size:72px;letter-spacing:-2px;
+  color:var(--border2);line-height:1;
+  transition:color 0.35s;
+  user-select:none;
+}
+.hub-card[data-c="prediction"]:hover .card-num{color:#F5A62318}
+.hub-card[data-c="realtime"]:hover   .card-num{color:#4FC3F718}
+.hub-card[data-c="news"]:hover       .card-num{color:#00D68F18}
+.hub-card[data-c="research"]:hover   .card-num{color:#CE93D818}
+
+/* card icon */
+.card-icon{
+  width:48px;height:48px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:24px;flex-shrink:0;
+  font-size:22px;
+  transition:transform 0.3s;
+}
+.hub-card:hover .card-icon{transform:scale(1.08)}
+.hub-card[data-c="prediction"] .card-icon{background:#F5A62318;border:1px solid #F5A62330}
+.hub-card[data-c="realtime"]   .card-icon{background:#4FC3F718;border:1px solid #4FC3F730}
+.hub-card[data-c="news"]       .card-icon{background:#00D68F18;border:1px solid #00D68F30}
+.hub-card[data-c="research"]   .card-icon{background:#CE93D818;border:1px solid #CE93D830}
+
+/* card title */
+.card-title{
+  font-family:var(--sans);font-size:28px;letter-spacing:2px;
+  color:var(--text);margin-bottom:10px;line-height:1.1;
+  transition:color 0.25s;
+}
+.hub-card[data-c="prediction"]:hover .card-title{color:#F5A623}
+.hub-card[data-c="realtime"]:hover   .card-title{color:#4FC3F7}
+.hub-card[data-c="news"]:hover       .card-title{color:#00D68F}
+.hub-card[data-c="research"]:hover   .card-title{color:#CE93D8}
+
+/* card desc */
+.card-desc{
+  font-family:var(--serif);font-size:14px;font-style:italic;
+  color:var(--muted);line-height:1.65;margin-bottom:28px;
+  flex:1;
+}
+
+/* feature pills */
+.card-pills{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto}
+.cpill{
+  font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;
+  padding:4px 11px;border-radius:3px;border:1px solid;
+  color:inherit;transition:background 0.2s;
+}
+.hub-card[data-c="prediction"] .cpill{color:#F5A62380;border-color:#F5A62330;background:#F5A62308}
+.hub-card[data-c="realtime"]   .cpill{color:#4FC3F780;border-color:#4FC3F730;background:#4FC3F708}
+.hub-card[data-c="news"]       .cpill{color:#00D68F80;border-color:#00D68F30;background:#00D68F08}
+.hub-card[data-c="research"]   .cpill{color:#CE93D880;border-color:#CE93D830;background:#CE93D808}
+
+/* card arrow */
+.card-arrow{
+  position:absolute;bottom:36px;right:36px;
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;
+  border:1px solid var(--border2);
+  color:var(--dim);
+  transition:all 0.3s;
+}
+.hub-card[data-c="prediction"]:hover .card-arrow{border-color:#F5A623;color:#F5A623;background:#F5A62310;transform:translate(2px,-2px)}
+.hub-card[data-c="realtime"]:hover   .card-arrow{border-color:#4FC3F7;color:#4FC3F7;background:#4FC3F710;transform:translate(2px,-2px)}
+.hub-card[data-c="news"]:hover       .card-arrow{border-color:#00D68F;color:#00D68F;background:#00D68F10;transform:translate(2px,-2px)}
+.hub-card[data-c="research"]:hover   .card-arrow{border-color:#CE93D8;color:#CE93D8;background:#CE93D810;transform:translate(2px,-2px)}
+
+/* ── STATUS STRIP ── */
+.status-strip{
+  position:relative;z-index:1;
+  border-top:1px solid var(--border);
+  padding:14px 52px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--bg2);
+}
+.ss-left{display:flex;align-items:center;gap:20px}
+.ss-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--up);
+  box-shadow:0 0 8px var(--up);
+  animation:pulse 2.5s infinite;
+}
+.ss-dot.loading{background:var(--cu);box-shadow:0 0 8px var(--cu)}
+@keyframes pulse{0%,100%{opacity:0.5}50%{opacity:1}}
+.ss-label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.ss-label em{color:var(--cu-lt);font-style:normal}
+.ss-right{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:1px}
+
+/* ── ENTER ANIMATION ── */
+@keyframes cardIn{
+  from{opacity:0;transform:translateY(28px)}
+  to  {opacity:1;transform:translateY(0)}
+}
+.hub-card{animation:cardIn 0.6s ease both}
+.hub-card:nth-child(1){animation-delay:0.05s}
+.hub-card:nth-child(2){animation-delay:0.15s}
+.hub-card:nth-child(3){animation-delay:0.25s}
+.hub-card:nth-child(4){animation-delay:0.35s}
+@keyframes hdrIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+.hub-header{animation:hdrIn 0.5s ease both}
+
+/* ── PAGE TRANSITION OVERLAY ── */
+#nav-overlay{
+  position:fixed;inset:0;z-index:9000;
+  background:#06070A;
+  opacity:0;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:18px;
+  transition:opacity 0.18s ease;
+}
+#nav-overlay.show{opacity:1;pointer-events:all}
+.nav-ov-orb{
+  width:40px;height:40px;border-radius:50%;
+  background:conic-gradient(var(--cu-lt) 0deg,var(--cu) 140deg,#5C3606 260deg,var(--cu-lt) 360deg);
+  box-shadow:0 0 24px #F5A62340;
+  animation:spin 1.2s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.nav-ov-label{
+  font-family:var(--mono);font-size:10px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--muted);
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <a href="/" class="logo">
+    <div class="logo-orb"></div>
+    <div>CUPRUM<span class="logo-sub">Copper Intelligence</span></div>
+  </a>
+  <div class="topbar-right">
+    <div class="topbar-ticker">
+      <span class="tick-label">Cu</span>
+      <span class="tick-val" id="t-cu">—</span>
+      <span class="tick-label" style="margin-left:12px">USD</span>
+      <span class="tick-val" id="t-usd">—</span>
+      <span class="tick-label" style="margin-left:12px">BDI</span>
+      <span class="tick-val" id="t-bdi">—</span>
+    </div>
+    <div class="user-chip">
+      <div class="user-avatar" id="uavatar">—</div>
+      <div>
+        <div style="color:var(--text);font-size:11px" id="uname">{{ user_name }}</div>
+        <div style="font-size:9px;letter-spacing:1px">{{ user_role }}</div>
+      </div>
+    </div>
+    <button class="btn-logout" onclick="doLogout()">Logout</button>
+  </div>
+</div>
+
+<!-- PAGE TRANSITION OVERLAY -->
+<div id="nav-overlay">
+  <div class="nav-ov-orb"></div>
+  <div class="nav-ov-label" id="nav-ov-label">Loading…</div>
+</div>
+
+<div class="shell">
+
+  <!-- HUB HEADER -->
+  <div class="hub-header">
+    <div class="hub-eyebrow">Intelligence Platform · Copper Markets</div>
+    <div class="hub-title">SELECT <em>MODULE</em></div>
+    <div class="hub-sub">
+      Welcome back, {{ user_name }}. Choose a section below to access 
+      real-time data, AI forecasts, curated news, or institutional research.
+    </div>
+  </div>
+
+  <!-- 4-CARD GRID -->
+  <div class="hub-grid">
+
+    <!-- 1. PREDICTION -->
+    <a class="hub-card" href="/prediction" data-c="prediction">
+      <div class="card-num">01</div>
+      <div class="card-icon">⬡</div>
+      <div class="card-title">COPPER PREDICTION MODEL</div>
+      <div class="card-desc">
+        Machine-learning directional signals across 7, 15 &amp; 30-day horizons.
+        Logistic regression trained on macro features with ROC-AUC validation.
+      </div>
+      <div class="card-pills">
+        <span class="cpill">Signal</span>
+        <span class="cpill">Probability</span>
+        <span class="cpill">Feature Importance</span>
+        <span class="cpill">Model View</span>
+      </div>
+      <div class="card-arrow">↗</div>
+    </a>
+
+    <!-- 2. REAL-TIME DATA -->
+    <a class="hub-card" href="/realtime" data-c="realtime">
+      <div class="card-num">02</div>
+      <div class="card-icon">◈</div>
+      <div class="card-title">REAL-TIME DATA</div>
+      <div class="card-desc">
+        Live copper price, USD index, Baltic Dry Index and LME inventory charts.
+        Switch between monthly and weekly views.
+      </div>
+      <div class="card-pills">
+        <span class="cpill">Copper Price</span>
+        <span class="cpill">USD Chart</span>
+        <span class="cpill">BDI Chart</span>
+        <span class="cpill">LME Inventory</span>
+        <span class="cpill">Weekly / Monthly</span>
+      </div>
+      <div class="card-arrow">↗</div>
+    </a>
+
+    <!-- 3. NEWS -->
+    <a class="hub-card" href="/news" data-c="news">
+      <div class="card-num">03</div>
+      <div class="card-icon">◉</div>
+      <div class="card-title">COPPER NEWS</div>
+      <div class="card-desc">
+        Filtered copper-specific headlines from Reuters, Mining.com, Kitco and Bloomberg.
+        Keyword-curated with short article summaries.
+      </div>
+      <div class="card-pills">
+        <span class="cpill">Filtered Articles</span>
+        <span class="cpill">Live RSS</span>
+        <span class="cpill">Summaries</span>
+        <span class="cpill">Source Tagging</span>
+      </div>
+      <div class="card-arrow">↗</div>
+    </a>
+
+    <!-- 4. RESEARCH -->
+    <a class="hub-card" href="/research" data-c="research">
+      <div class="card-num">04</div>
+      <div class="card-icon">◎</div>
+      <div class="card-title">RESEARCH PAPERS</div>
+      <div class="card-desc">
+        Institutional copper research from Harvard, MIT, Oxford, Cambridge, IMF, 
+        IEA, World Bank, Goldman Sachs, McKinsey and more.
+      </div>
+      <div class="card-pills">
+        <span class="cpill">Harvard</span>
+        <span class="cpill">MIT · Oxford</span>
+        <span class="cpill">IMF · World Bank</span>
+        <span class="cpill">Macroeconomics</span>
+      </div>
+      <div class="card-arrow">↗</div>
+    </a>
+
+  </div><!-- /hub-grid -->
+
+  <!-- STATUS STRIP -->
+  <div class="status-strip">
+    <div class="ss-left">
+      <div class="ss-dot" id="ss-dot"></div>
+      <div class="ss-label">Pipeline: <em id="ss-status">Loading…</em></div>
+    </div>
+    <div class="ss-right" id="ss-ts">—</div>
+  </div>
+
+</div><!-- /shell -->
+
+<script>
+// ── Avatar initials
+const name = "{{ user_name }}";
+if(name){
+  const parts = name.trim().split(" ");
+  document.getElementById("uavatar").textContent =
+    parts.length > 1 ? (parts[0][0]+parts[parts.length-1][0]).toUpperCase() : parts[0][0].toUpperCase();
+}
+
+// ── Instant page-transition overlay on hub card clicks
+const MODULE_NAMES = {
+  "/prediction": "Prediction Model",
+  "/realtime":   "Realtime Markets",
+  "/news":       "Copper News",
+  "/research":   "Research Papers",
+};
+document.querySelectorAll(".hub-card").forEach(card => {
+  card.addEventListener("click", function(e){
+    e.preventDefault();
+    const href = this.getAttribute("href");
+    const label = MODULE_NAMES[href] || "Loading…";
+    const ov = document.getElementById("nav-overlay");
+    const lbl = document.getElementById("nav-ov-label");
+    if(lbl) lbl.textContent = label;
+    if(ov){ ov.classList.add("show"); }
+    setTimeout(() => { window.location.href = href; }, 160);
+  });
+});
+
+// ── SSE live prices + status
+const es = new EventSource("/stream");
+es.onmessage = e => {
+  try{
+    const d = JSON.parse(e.data);
+    if(d.realtime){
+      const r = d.realtime;
+      document.getElementById("t-cu").textContent  = r.copper ? "$"+r.copper.toFixed(2) : "—";
+      document.getElementById("t-usd").textContent = r.usd    ? r.usd.toFixed(2)        : "—";
+      document.getElementById("t-bdi").textContent = r.bdi    ? Math.round(r.bdi)       : "—";
+    }
+    if(d.ts) document.getElementById("ss-ts").textContent = d.ts;
+    const dot = document.getElementById("ss-dot");
+    const lbl = document.getElementById("ss-status");
+    if(d.boot_done){
+      dot.classList.remove("loading");
+      lbl.textContent = "Ready — all models online";
+    } else {
+      dot.classList.add("loading");
+      const ready = d.ready || [];
+      lbl.textContent = ready.length ? "Training horizon "+ready.join(", ")+"d…" : "Bootstrapping…";
+    }
+  }catch(err){}
+};
+
+async function doLogout(){
+  await fetch("/api/logout",{method:"POST"});
+  window.location.href = "/";
+}
+</script>
+<!-- ═══ PREMIUM TICKER BAR ═══════════════════════════════════════ -->
+<style>
+/* ════════════════════════════════════════════════════════
+   PREMIUM TICKER BAR  — fixed bottom, Bloomberg-style
+   ════════════════════════════════════════════════════════ */
+#ticker-bar{position:fixed;bottom:0;left:0;right:0;height:38px;z-index:9999;
+  background:linear-gradient(180deg,#08090d 0%,#060709 100%);
+  border-top:1px solid #1a2030;overflow:hidden;display:flex;align-items:center;user-select:none}
+#ticker-badge{flex-shrink:0;display:flex;align-items:center;gap:7px;padding:0 18px 0 16px;
+  height:100%;border-right:1px solid #1a2030;
+  background:linear-gradient(90deg,#0f1218,#08090d);z-index:2}
+#ticker-badge-dot{width:6px;height:6px;border-radius:50%;background:#F5A623;
+  box-shadow:0 0 7px #F5A623aa;animation:tkpulse 2.8s ease-in-out infinite}
+@keyframes tkpulse{0%,100%{opacity:0.5;box-shadow:0 0 4px #F5A623aa}50%{opacity:1;box-shadow:0 0 12px #F5A623}}
+#ticker-badge-text{font-family:'Bebas Neue','Arial Narrow',sans-serif;
+  font-size:12px;letter-spacing:2.5px;color:#F5A623}
+#ticker-ts{flex-shrink:0;padding:0 14px;height:100%;display:flex;align-items:center;
+  border-left:1px solid #1a2030;font-family:'DM Mono','Courier New',monospace;
+  font-size:9px;letter-spacing:1px;color:#3a4458;
+  background:linear-gradient(270deg,#0f1218,#08090d);z-index:2}
+#ticker-overflow{flex:1;overflow:hidden;height:100%;position:relative}
+#ticker-track{display:inline-flex;align-items:center;height:100%;white-space:nowrap;
+  will-change:transform;animation:tkscroll 40s linear infinite}
+#ticker-track:hover{animation-play-state:paused}
+@keyframes tkscroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.tk-item{display:inline-flex;align-items:center;gap:8px;padding:0 24px 0 0;
+  font-family:'DM Mono','Courier New',monospace;font-size:11px;letter-spacing:0.3px;
+  cursor:default;transition:opacity 0.2s}
+.tk-item:hover{opacity:0.75}
+.tk-sep{display:inline-block;width:1px;height:16px;background:#1a2030;
+  margin-right:24px;vertical-align:middle;flex-shrink:0}
+.tk-label{font-size:8px;letter-spacing:2px;text-transform:uppercase;color:#3a4458;margin-right:2px}
+.tk-val{font-size:11.5px;font-weight:500;color:#c8ccd8;transition:color 0.4s}
+.tk-val.tk-up{color:#00D68F}.tk-val.tk-dn{color:#FF3B5C}.tk-val.tk-flat{color:#F5A623}
+.tk-chg{font-size:9px;transition:color 0.4s}
+.tk-chg.tk-up{color:#00D68Faa}.tk-chg.tk-dn{color:#FF3B5Caa}.tk-chg.tk-flat{color:#F5A623aa}
+@keyframes tkflash{0%{background:#F5A62318}100%{background:transparent}}
+.tk-item.flashing{animation:tkflash 0.6s ease}
+body{padding-bottom:38px}
+</style>
+<div id="ticker-bar">
+  <div id="ticker-badge">
+    <div id="ticker-badge-dot"></div>
+    <div id="ticker-badge-text">LIVE</div>
+  </div>
+  <div id="ticker-overflow">
+    <div id="ticker-track"></div>
+  </div>
+  <div id="ticker-ts">--:-- UTC</div>
+</div>
+<script>
+(function(){
+  const SCROLL_SPD=52;
+  let _prev={},_data={copper:null,usd:null,bdi:null,lme:null,pmi:null,ts:null};
+  const ITEMS=[
+    {id:"tk-cu", label:"COPPER",    key:"copper", fmt:v=>v!=null?"$"+v.toFixed(4):"—",  sfx:" $/lb", hasDelta:true},
+    {id:"tk-usd",label:"DXY",       key:"usd",    fmt:v=>v!=null?v.toFixed(2):"—",       sfx:"",      hasDelta:true},
+    {id:"tk-bdi",label:"BDI",       key:"bdi",    fmt:v=>v!=null?Math.round(v).toLocaleString():"—",sfx:"",hasDelta:false},
+    {id:"tk-lme",label:"LME INV",   key:"lme",    fmt:v=>v!=null?Math.round(v).toLocaleString()+"t":"—",sfx:"",hasDelta:false},
+    {id:"tk-pmi",label:"CHINA PMI", key:"pmi",    fmt:v=>v!=null?v.toFixed(1):"—",       sfx:"",      hasDelta:false,
+     colorFn:v=>v==null?"":v>50?"tk-up":v<50?"tk-dn":"tk-flat"},
+    {id:"tk-ts", label:"UPDATED",   key:"ts",     fmt:v=>v||"—",                          sfx:"",      hasDelta:false,colorFn:()=>""},
+  ];
+  function cls(v,prev,fn){
+    if(fn)return fn(v);
+    if(v==null||prev==null)return"tk-flat";
+    if(v>prev*1.0001)return"tk-up";
+    if(v<prev*0.9999)return"tk-dn";
+    return"tk-flat";
+  }
+  function chgStr(v,prev){
+    if(v==null||prev==null)return"";
+    const d=(v-prev)/prev*100;
+    return(d>=0?"▲":"▼")+Math.abs(d).toFixed(2)+"%";
+  }
+  function buildHTML(data){
+    return ITEMS.map(it=>{
+      const v=data[it.key],p=_prev[it.key];
+      const c=cls(v,p,it.colorFn),chg=it.hasDelta?chgStr(v,p):"";
+      return`<div class="tk-item" id="${it.id}"><span class="tk-label">${it.label}</span>`+
+             `<span class="tk-val ${c}">${it.fmt(v)}${it.sfx}</span>`+
+             (chg?`<span class="tk-chg ${c}">${chg}</span>`:"")+
+             `</div><div class="tk-sep"></div>`;
+    }).join("");
+  }
+  function render(data){
+    const tr=document.getElementById("ticker-track");
+    if(!tr)return;
+    const inner=buildHTML(data);
+    tr.innerHTML=inner+inner;
+    const dur=Math.round(tr.scrollWidth/2/SCROLL_SPD);
+    tr.style.animationDuration=dur+"s";
+  }
+  function update(inc){
+    let changed=false;
+    Object.keys(inc).forEach(k=>{
+      if(inc[k]!==undefined&&inc[k]!==_data[k]){_prev[k]=_data[k];_data[k]=inc[k];changed=true;}
+    });
+    if(changed)render(_data);
+    const ts=document.getElementById("ticker-ts");
+    if(ts&&_data.ts)ts.textContent=_data.ts;
+  }
+  function connectSSE(){
+    const es=new EventSource("/stream");
+    es.onmessage=e=>{
+      try{
+        const d=JSON.parse(e.data),rt=d.realtime||{};
+        update({copper:rt.copper??null,usd:rt.usd??null,bdi:rt.bdi??null,
+                lme:rt.lme??null,ts:rt.ts||d.ts||null});
+      }catch(err){}
+    };
+    es.onerror=()=>{es.close();setTimeout(pollREST,12000);};
+  }
+  async function pollREST(){
+    try{const r=await fetch("/api/prices");if(r.ok){const rt=await r.json();
+      update({copper:rt.copper??null,usd:rt.usd??null,bdi:rt.bdi??null,
+              lme:rt.lme??null,ts:rt.ts||null});}}catch(e){}
+    setTimeout(pollREST,30000);
+  }
+  render(_data);
+  connectSSE();
+  pollREST();
+})();
+</script>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+</body>
+</html>

@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CUPRUM — Realtime Markets</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+body{animation:pgIn 0.3s ease both}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cu:#C97D10;--cu-lt:#F5A623;--cu-pale:#F5A62312;--cu-line:#F5A62330;
+  --up:#00D68F;--dn:#FF3B5C;--blue:#4FC3F7;--purple:#CE93D8;--teal:#26C6DA;--gold:#FFD54F;
+  --bg:#06070A;--bg2:#0A0C10;--bg3:#0F1218;--bg4:#141820;
+  --border:#1A2030;--border2:#242E40;
+  --text:#F2F4FC;--muted:#8A96B0;--dim:#4A5870;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'Bebas Neue','Arial Narrow',sans-serif;
+  --mono:'DM Mono','Courier New',monospace;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--serif);min-height:100vh;overflow-x:hidden;padding-bottom:38px}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  background-size:160px;opacity:0.5}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 40% at 50% 0%,#B8720E0D 0%,transparent 65%)}
+.shell{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh}
+
+/* ── TOPBAR ── */
+.topbar{position:sticky;top:0;z-index:200;display:flex;align-items:center;justify-content:space-between;
+  padding:0 32px;height:60px;border-bottom:1px solid var(--border);
+  background:rgba(6,7,10,0.96);backdrop-filter:blur(18px)}
+.logo{display:flex;align-items:center;gap:11px;font-family:var(--sans);font-size:22px;letter-spacing:3px;color:var(--cu-lt);text-decoration:none}
+.logo-orb{width:24px;height:24px;border-radius:50%;flex-shrink:0;
+  background:conic-gradient(var(--cu-lt) 0deg,var(--cu) 140deg,#5C3606 260deg,var(--cu-lt) 360deg);box-shadow:0 0 12px #F5A62340}
+.logo-sub{font-family:var(--mono);font-size:7px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;display:block;margin-top:-4px}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.nav-back{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;
+  padding:7px 16px;border:1px solid var(--border);border-radius:3px;background:transparent;color:var(--muted);
+  cursor:pointer;text-decoration:none;transition:all 0.2s}
+.nav-back:hover{border-color:var(--cu);color:var(--cu-lt)}
+.user-chip{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:1px}
+.user-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--cu) 0%,#5C3606 100%);
+  display:flex;align-items:center;justify-content:center;font-family:var(--sans);font-size:13px;color:#000}
+.btn-logout{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;
+  padding:7px 16px;border:1px solid var(--border);border-radius:3px;background:transparent;color:var(--muted);cursor:pointer;transition:all 0.2s}
+.btn-logout:hover{border-color:var(--cu);color:var(--cu-lt)}
+
+/* ── PAGE HEADER ── */
+.page-hdr{padding:36px 52px 28px;border-bottom:1px solid var(--border)}
+.page-eyebrow{font-family:var(--mono);font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--cu);margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.page-eyebrow::before{content:'';display:block;width:28px;height:1px;background:var(--cu)}
+.page-hdr-row{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.page-title{font-family:var(--sans);font-size:clamp(28px,3vw,48px);letter-spacing:2px;color:var(--text);line-height:1}
+.page-title em{color:var(--cu-lt);font-style:normal}
+.live-badge{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--up)}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 8px var(--up);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:0.5;box-shadow:0 0 4px var(--up)}50%{opacity:1;box-shadow:0 0 14px var(--up)}}
+
+/* ── TICKER STRIP ── */
+.ticker-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;padding:20px 52px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.tc{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px 18px;position:relative;overflow:hidden;transition:border-color 0.2s}
+.tc:hover{border-color:var(--border2)}
+.tc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.tc.cu::before{background:var(--cu-lt)}.tc.usd::before{background:var(--blue)}
+.tc.bdi::before{background:var(--teal)}.tc.vix::before{background:var(--purple)}
+.tc.gold::before{background:var(--gold)}.tc.cftc::before{background:var(--up)}
+.tc-label{font-family:var(--mono);font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.tc-val{font-family:var(--sans);font-size:28px;letter-spacing:1px;line-height:1;margin-bottom:4px;transition:color 0.4s}
+.tc-sub{font-family:var(--mono);font-size:8px;color:var(--dim)}
+.tc-chg{font-family:var(--mono);font-size:9px;margin-top:4px}
+.tc-chg.up{color:var(--up)}.tc-chg.dn{color:var(--dn)}.tc-chg.flat{color:var(--muted)}
+.val-up{color:var(--up)}.val-dn{color:var(--dn)}
+
+/* ── MAIN CONTENT ── */
+.content{padding:28px 52px 20px;display:flex;flex-direction:column;gap:20px}
+
+/* ── CHART CARDS ── */
+.chart-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.chart-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:24px 28px;position:relative}
+.chart-card.wide{grid-column:span 2}
+.chart-card.full{grid-column:1/-1}
+.cc-label{font-family:var(--mono);font-size:8px;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+.cc-label.cu{color:var(--cu-lt)}.cc-label.usd{color:var(--blue)}.cc-label.bdi{color:var(--teal)}
+.cc-label.vix{color:var(--purple)}.cc-label.gold{color:var(--gold)}.cc-label.cftc{color:var(--up)}
+.cc-label.inv{color:var(--muted)}
+.cc-title{font-family:var(--sans);font-size:18px;letter-spacing:1.5px;color:var(--text);margin-bottom:2px}
+.cc-sub{font-family:var(--mono);font-size:8px;color:var(--dim);margin-bottom:16px}
+.cc-stat{position:absolute;top:24px;right:28px;text-align:right}
+.cc-stat-val{font-family:var(--sans);font-size:26px;letter-spacing:1px;line-height:1}
+.cc-stat-chg{font-family:var(--mono);font-size:9px;margin-top:3px}
+.chart-wrap{position:relative;height:180px}
+.chart-wrap.tall{height:220px}
+.chart-no-data{display:flex;align-items:center;justify-content:center;height:100%;
+  font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase}
+
+/* CFTC specifics */
+.cftc-gauge-row{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.cftc-meter{flex:1;height:8px;background:var(--border);border-radius:4px;position:relative;overflow:hidden}
+.cftc-zero{position:absolute;top:-2px;bottom:-2px;left:50%;width:2px;background:var(--border2)}
+.cftc-fill{position:absolute;top:0;height:100%;border-radius:4px;transition:width 0.8s ease,left 0.8s ease}
+.cftc-fill.bull{background:var(--up);left:50%}
+.cftc-fill.bear{background:var(--dn);right:50%;left:auto}
+.cftc-labels{display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;color:var(--dim);margin-bottom:12px}
+
+/* ── LOADING ── */
+.loading-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(6,7,10,0.7);border-radius:14px;z-index:10}
+.loading-spinner{width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--cu);border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<div class="topbar">
+  <a href="/hub" class="logo">
+    <div class="logo-orb"></div>
+    <div>CUPRUM<span class="logo-sub">Copper Intelligence</span></div>
+  </a>
+  <div class="topbar-right">
+    <a href="/hub" class="nav-back">← Hub</a>
+    <div class="user-chip">
+      <div class="user-avatar" id="uavatar">—</div>
+      <div>
+        <div style="color:var(--text);font-size:11px">{{ user_name }}</div>
+        <div style="font-size:9px;letter-spacing:1px">{{ user_role }}</div>
+      </div>
+    </div>
+    <button class="btn-logout" onclick="doLogout()">Logout</button>
+  </div>
+</div>
+
+<div class="page-hdr">
+  <div class="page-eyebrow">Module 02 · Live Markets</div>
+  <div class="page-hdr-row">
+    <div class="page-title">REALTIME <em>MARKET DATA</em></div>
+    <div class="live-badge"><div class="live-dot"></div>LIVE · SSE STREAM</div>
+  </div>
+</div>
+
+<!-- TICKER STRIP -->
+<div class="ticker-strip">
+  <div class="tc cu">
+    <div class="tc-label">Copper HG=F</div>
+    <div class="tc-val" id="tc-cu-val">—</div>
+    <div class="tc-sub">$/lb · COMEX</div>
+    <div class="tc-chg" id="tc-cu-chg"></div>
+  </div>
+  <div class="tc usd">
+    <div class="tc-label">USD Index DXY</div>
+    <div class="tc-val" id="tc-usd-val">—</div>
+    <div class="tc-sub">Dollar strength</div>
+    <div class="tc-chg" id="tc-usd-chg"></div>
+  </div>
+  <div class="tc bdi">
+    <div class="tc-label">Baltic Dry BDI</div>
+    <div class="tc-val" id="tc-bdi-val">—</div>
+    <div class="tc-sub">Shipping demand</div>
+    <div class="tc-chg" id="tc-bdi-chg"></div>
+  </div>
+  <div class="tc vix">
+    <div class="tc-label">VIX Fear Index</div>
+    <div class="tc-val" id="tc-vix-val">—</div>
+    <div class="tc-sub">CBOE implied vol</div>
+    <div class="tc-chg" id="tc-vix-chg"></div>
+  </div>
+  <div class="tc gold">
+    <div class="tc-label">Gold GC=F</div>
+    <div class="tc-val" id="tc-gold-val">—</div>
+    <div class="tc-sub">$/oz · COMEX</div>
+    <div class="tc-chg" id="tc-gold-chg"></div>
+  </div>
+  <div class="tc cftc">
+    <div class="tc-label">CFTC Net Pos.</div>
+    <div class="tc-val" id="tc-cftc-val">—</div>
+    <div class="tc-sub">MM net / OI</div>
+    <div class="tc-chg" id="tc-cftc-chg"></div>
+  </div>
+</div>
+
+<!-- CHARTS -->
+<div class="content">
+
+  <!-- Row 1: Copper wide + USD -->
+  <div class="chart-grid-3">
+    <div class="chart-card wide">
+      <div class="cc-label cu">Copper Futures · HG=F</div>
+      <div class="cc-title">COPPER SPOT PRICE</div>
+      <div class="cc-sub">90-day COMEX settlement · $/lb</div>
+      <div class="cc-stat">
+        <div class="cc-stat-val" id="cu-latest">—</div>
+        <div class="cc-stat-chg" id="cu-chg">—</div>
+      </div>
+      <div class="chart-wrap tall">
+        <div class="loading-overlay" id="cu-loading"><div class="loading-spinner"></div></div>
+        <canvas id="cu-chart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="cc-label usd">Dollar Index · DXY</div>
+      <div class="cc-title">USD STRENGTH</div>
+      <div class="cc-sub">90-day index level</div>
+      <div class="cc-stat">
+        <div class="cc-stat-val" id="usd-latest">—</div>
+        <div class="cc-stat-chg" id="usd-chg">—</div>
+      </div>
+      <div class="chart-wrap">
+        <div class="loading-overlay" id="usd-loading"><div class="loading-spinner"></div></div>
+        <canvas id="usd-chart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: BDI + LME Inventory -->
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="cc-label bdi">Baltic Dry Index · Stooq</div>
+      <div class="cc-title">BDI — SHIPPING DEMAND</div>
+      <div class="cc-sub">90-day index · bulk shipping rates</div>
+      <div class="cc-stat">
+        <div class="cc-stat-val" id="bdi-latest">—</div>
+        <div class="cc-stat-chg" id="bdi-chg">—</div>
+      </div>
+      <div class="chart-wrap">
+        <div class="loading-overlay" id="bdi-loading"><div class="loading-spinner"></div></div>
+        <canvas id="bdi-chart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="cc-label inv">LME Inventory · FRED LMIHGG</div>
+      <div class="cc-title">LME COPPER STOCKS</div>
+      <div class="cc-sub">90-day on-warrant inventory · tonnes</div>
+      <div class="cc-stat">
+        <div class="cc-stat-val" id="inv-latest">—</div>
+        <div class="cc-stat-chg" id="inv-chg">—</div>
+      </div>
+      <div class="chart-wrap">
+        <div class="loading-overlay" id="inv-loading"><div class="loading-spinner"></div></div>
+        <canvas id="inv-chart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: VIX + Gold -->
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="cc-label vix">CBOE VIX · ^VIX</div>
+      <div class="cc-title">VIX — FEAR GAUGE</div>
+      <div class="cc-sub">90-day implied volatility · equity risk proxy</div>
+      <div class="cc-stat">
+        <div class="cc-stat-val" id="vix-latest">—</div>
+        <div class="cc-stat-chg" id="vix-chg">—</div>
+      </div>
+      <div class="chart-wrap">
+        <div class="loading-overlay" id="vix-loading"><div class="loading-spinner"></div></div>
+        <canvas id="vix-chart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="cc-label gold">Gold Futures · GC=F</div>
+      <div class="cc-title">GOLD SPOT PRICE</div>
+      <div class="cc-sub">90-day COMEX settlement · $/oz</div>
+      <div class="cc-stat">
+        <div class="cc-stat-val" id="gold-latest">—</div>
+        <div class="cc-stat-chg" id="gold-chg">—</div>
+      </div>
+      <div class="chart-wrap">
+        <div class="loading-overlay" id="gold-loading"><div class="loading-spinner"></div></div>
+        <canvas id="gold-chart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 4: CFTC Net Positioning (full width) -->
+  <div class="chart-card full">
+    <div class="cc-label cftc">CFTC COT · COMEX Copper 085691</div>
+    <div class="cc-title">NET SPECULATIVE POSITIONING</div>
+    <div class="cc-sub">Managed-money net longs as % of open interest · weekly CFTC data</div>
+    <div class="cc-stat">
+      <div class="cc-stat-val" id="cftc-latest" style="color:var(--up)">—</div>
+      <div class="cc-stat-chg" id="cftc-chg">—</div>
+    </div>
+
+    <!-- Gauge bar -->
+    <div id="cftc-gauge-wrap" style="display:none;margin-bottom:16px">
+      <div class="cftc-labels"><span>Max Short</span><span>Neutral</span><span>Max Long</span></div>
+      <div class="cftc-meter">
+        <div class="cftc-zero"></div>
+        <div class="cftc-fill" id="cftc-bar"></div>
+      </div>
+    </div>
+
+    <div class="chart-wrap tall">
+      <div class="loading-overlay" id="cftc-loading"><div class="loading-spinner"></div></div>
+      <canvas id="cftc-chart"></canvas>
+    </div>
+  </div>
+
+</div><!-- /content -->
+</div><!-- /shell -->
+
+<script>
+/* ══════════════════════════════════════════════════
+   USER AVATAR
+══════════════════════════════════════════════════ */
+const uname = "{{ user_name }}";
+if(uname){
+  const p = uname.trim().split(" ");
+  document.getElementById("uavatar").textContent =
+    p.length > 1 ? (p[0][0]+p[p.length-1][0]).toUpperCase() : p[0][0].toUpperCase();
+}
+
+/* ══════════════════════════════════════════════════
+   CHART.JS GLOBAL DEFAULTS  (dark theme)
+══════════════════════════════════════════════════ */
+Chart.defaults.color          = "#5A6478";
+Chart.defaults.font.family    = "DM Mono, Courier New, monospace";
+Chart.defaults.font.size      = 9;
+Chart.defaults.animation.duration = 600;
+
+const CHART_TOOLTIP = {
+  backgroundColor:"#0A0C10",
+  borderColor:"#1A2030",
+  borderWidth:1,
+  titleColor:"#5A6478",
+  bodyColor:"#E6E8F0",
+  padding:10,
+  cornerRadius:6,
+};
+
+/* gradient factory */
+function grad(ctx, color, alpha0=0.25, alpha1=0){
+  const g = ctx.chart.ctx.createLinearGradient(0,0,0,ctx.chart.height||200);
+  g.addColorStop(0, color.replace(")", `,${alpha0})`).replace("rgb","rgba"));
+  g.addColorStop(1, color.replace(")", `,${alpha1})`).replace("rgb","rgba"));
+  return g;
+}
+
+/* hex to rgb string helper */
+function hex2rgb(hex){ hex=hex.replace("#",""); const r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16); return `rgb(${r},${g},${b})`; }
+
+/* ══════════════════════════════════════════════════
+   CHART REGISTRY  (keyed by canvas id)
+══════════════════════════════════════════════════ */
+const _charts = {};
+
+function destroyChart(id){
+  if(_charts[id]){ _charts[id].destroy(); delete _charts[id]; }
+}
+
+function hideLoading(id){
+  const el = document.getElementById(id+"-loading");
+  if(el) el.style.display = "none";
+}
+
+/* ── Generic line chart builder ── */
+function buildLineChart(id, labels, data, {
+  color="#F5A623", yFmt=v=>v, yMin=undefined, yMax=undefined,
+  label="Value", zeroLine=false
+}={}){
+  destroyChart(id);
+  const canvas = document.getElementById(id+"-chart");
+  if(!canvas) return;
+  hideLoading(id);
+
+  const rgb = hex2rgb(color);
+
+  _charts[id] = new Chart(canvas.getContext("2d"), {
+    type:"line",
+    data:{
+      labels,
+      datasets:[{
+        label,
+        data,
+        borderColor:color,
+        borderWidth:1.5,
+        pointRadius:0,
+        pointHoverRadius:3,
+        fill:true,
+        tension:0.3,
+        backgroundColor:(ctx)=>{
+          const g = ctx.chart.ctx.createLinearGradient(0,0,0,ctx.chart.height||200);
+          g.addColorStop(0, color+"28");
+          g.addColorStop(1, color+"04");
+          return g;
+        }
+      }]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{intersect:false, mode:"index"},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          ...CHART_TOOLTIP,
+          callbacks:{label:c=>" "+label+": "+yFmt(c.parsed.y)}
+        }
+      },
+      scales:{
+        x:{
+          display:false,
+          grid:{display:false}
+        },
+        y:{
+          min:yMin,
+          max:yMax,
+          grid:{color:"#1A203060", lineWidth:1},
+          border:{display:false},
+          ticks:{
+            color:"#5A6478",
+            maxTicksLimit:5,
+            callback:v=>yFmt(v)
+          }
+        }
+      }
+    }
+  });
+}
+
+/* ── CFTC bar chart (with zero-line and colored bars) ── */
+function buildCftcChart(id, labels, data){
+  destroyChart(id);
+  const canvas = document.getElementById(id+"-chart");
+  if(!canvas) return;
+  hideLoading(id);
+
+  const colors = data.map(v => v == null ? "#1A2030" : v > 0 ? "#00D68F55" : "#FF3B5C55");
+  const borders = data.map(v => v == null ? "#1A2030" : v > 0 ? "#00D68F" : "#FF3B5C");
+
+  _charts[id] = new Chart(canvas.getContext("2d"), {
+    type:"bar",
+    data:{
+      labels,
+      datasets:[{
+        label:"Net MM Position (% OI)",
+        data: data.map(v => v == null ? null : v * 100),
+        backgroundColor:colors,
+        borderColor:borders,
+        borderWidth:1,
+        borderRadius:2,
+      }]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{intersect:false, mode:"index"},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          ...CHART_TOOLTIP,
+          callbacks:{label:c=>" Net Pos: "+(c.parsed.y>=0?"+":"")+c.parsed.y.toFixed(1)+"%"}
+        }
+      },
+      scales:{
+        x:{display:false, grid:{display:false}},
+        y:{
+          grid:{color:"#1A203060"},
+          border:{display:false},
+          ticks:{
+            color:"#5A6478",
+            maxTicksLimit:6,
+            callback:v=>(v>=0?"+":"")+v.toFixed(1)+"%"
+          }
+        }
+      }
+    }
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   STAT UPDATERS
+══════════════════════════════════════════════════ */
+function setStat(valId, chgId, val, prev, {prefix="", suffix="", decimals=2, invert=false}={}){
+  const el = document.getElementById(valId);
+  const ch = document.getElementById(chgId);
+  if(!el) return;
+
+  if(val == null){ el.textContent = "—"; if(ch) ch.textContent = ""; return; }
+
+  el.textContent = prefix + val.toFixed(decimals) + suffix;
+
+  if(ch && prev != null){
+    const d = val - prev;
+    const pct = Math.abs(prev) > 0.0001 ? (d/Math.abs(prev)*100) : 0;
+    const up = invert ? d < 0 : d > 0;
+    ch.textContent = (d>=0?"▲":"▼")+Math.abs(d).toFixed(decimals)+" ("+Math.abs(pct).toFixed(2)+"%)";
+    ch.className = "cc-stat-chg " + (up?"val-up":"val-dn");
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   TICKER CARD UPDATER
+══════════════════════════════════════════════════ */
+const _tcPrev = {};
+function updateTickerCard(key, val, {prefix="", suffix="", decimals=2, highIsGood=true, vixMode=false}={}){
+  const valEl = document.getElementById("tc-"+key+"-val");
+  const chgEl = document.getElementById("tc-"+key+"-chg");
+  if(!valEl) return;
+
+  const prev = _tcPrev[key];
+  _tcPrev[key] = val;
+
+  if(val == null){ valEl.textContent = "—"; return; }
+  valEl.textContent = prefix + (Number.isInteger(val) ? val.toLocaleString() : val.toFixed(decimals)) + suffix;
+
+  if(prev != null && chgEl){
+    const d = val - prev;
+    if(Math.abs(d) < 0.0001){ chgEl.textContent=""; return; }
+    const pct = Math.abs(prev) > 0.001 ? Math.abs(d/prev*100).toFixed(2) : "—";
+    let up = d > 0;
+    if(vixMode) up = d < 0;   // low VIX = good
+    if(!highIsGood) up = d < 0;
+    chgEl.textContent = (d>=0?"▲":"▼")+Math.abs(d).toFixed(decimals)+"  "+pct+"%";
+    chgEl.className = "tc-chg "+(up?"up":"dn");
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   HISTORY DATA + CHART BUILD
+══════════════════════════════════════════════════ */
+let _historyData = [];
+
+function buildAllCharts(rows){
+  if(!rows || !rows.length) return;
+  const tail = rows.slice(-90);
+
+  const dates    = tail.map(r=>r.date);
+  const copper   = tail.map(r=>r.copper  ?? null);
+  const usd      = tail.map(r=>r.usd     ?? null);
+  const bdi      = tail.map(r=>r.bdi     ?? null);
+  const inventory= tail.map(r=>r.inventory ?? null);
+  const vix      = tail.map(r=>r.vix     ?? null);
+  const gold     = tail.map(r=>r.gold    ?? null);
+  const cftcNet  = tail.map(r=>r.cftc_net ?? null);
+
+  /* ── Copper ── */
+  buildLineChart("cu", dates, copper, {
+    color:"#F5A623", label:"Copper $/lb",
+    yFmt:v=>"$"+v.toFixed(4)
+  });
+  const cuVals = copper.filter(v=>v!=null);
+  if(cuVals.length){
+    setStat("cu-latest","cu-chg", cuVals.at(-1), cuVals.at(-2), {prefix:"$", decimals:4});
+  }
+
+  /* ── USD ── */
+  buildLineChart("usd", dates, usd, {
+    color:"#4FC3F7", label:"DXY",
+    yFmt:v=>v.toFixed(2)
+  });
+  const usdVals = usd.filter(v=>v!=null);
+  if(usdVals.length){
+    setStat("usd-latest","usd-chg", usdVals.at(-1), usdVals.at(-2), {decimals:2});
+  }
+
+  /* ── BDI ── */
+  buildLineChart("bdi", dates, bdi, {
+    color:"#26C6DA", label:"BDI",
+    yFmt:v=>Math.round(v).toLocaleString()
+  });
+  const bdiVals = bdi.filter(v=>v!=null);
+  if(bdiVals.length){
+    setStat("bdi-latest","bdi-chg", bdiVals.at(-1), bdiVals.at(-2), {decimals:0});
+  }
+
+  /* ── LME Inventory ── */
+  buildLineChart("inv", dates, inventory, {
+    color:"#8A96B0", label:"Tonnes",
+    yFmt:v=>(v/1000).toFixed(0)+"k t"
+  });
+  const invVals = inventory.filter(v=>v!=null);
+  if(invVals.length){
+    const latest = invVals.at(-1);
+    setStat("inv-latest","inv-chg", latest, invVals.at(-2), {decimals:0});
+    document.getElementById("inv-latest").textContent = Math.round(latest).toLocaleString()+" t";
+  }
+
+  /* ── VIX ── */
+  buildLineChart("vix", dates, vix, {
+    color:"#CE93D8", label:"VIX",
+    yFmt:v=>v.toFixed(1),
+    yMin:0
+  });
+  const vixVals = vix.filter(v=>v!=null);
+  if(vixVals.length){
+    const lv = vixVals.at(-1);
+    setStat("vix-latest","vix-chg", lv, vixVals.at(-2), {decimals:1, invert:true});
+    const el = document.getElementById("vix-latest");
+    el.style.color = lv > 30 ? "var(--dn)" : lv > 20 ? "var(--cu-lt)" : "var(--up)";
+  }
+
+  /* ── Gold ── */
+  buildLineChart("gold", dates, gold, {
+    color:"#FFD54F", label:"Gold $/oz",
+    yFmt:v=>"$"+Math.round(v).toLocaleString()
+  });
+  const goldVals = gold.filter(v=>v!=null);
+  if(goldVals.length){
+    setStat("gold-latest","gold-chg", goldVals.at(-1), goldVals.at(-2), {prefix:"$", decimals:0});
+    document.getElementById("gold-latest").textContent = "$"+Math.round(goldVals.at(-1)).toLocaleString();
+  }
+
+  /* ── CFTC ── */
+  buildCftcChart("cftc", dates, cftcNet);
+  const cftcVals = cftcNet.filter(v=>v!=null);
+  if(cftcVals.length){
+    const lv = cftcVals.at(-1);
+    const prev = cftcVals.at(-2);
+    const el = document.getElementById("cftc-latest");
+    el.textContent = (lv>=0?"+":"") + (lv*100).toFixed(1)+"%";
+    el.style.color = lv > 0 ? "var(--up)" : "var(--dn)";
+    if(document.getElementById("cftc-chg") && prev != null){
+      const d = (lv-prev)*100;
+      const ch = document.getElementById("cftc-chg");
+      ch.textContent = (d>=0?"▲":"▼")+Math.abs(d).toFixed(1)+"pp";
+      ch.className = "cc-stat-chg "+(d>=0?"val-up":"val-dn");
+    }
+    /* gauge bar */
+    const gaugeWrap = document.getElementById("cftc-gauge-wrap");
+    const bar = document.getElementById("cftc-bar");
+    if(gaugeWrap && bar){
+      gaugeWrap.style.display = "block";
+      const pct = Math.min(50, Math.abs(lv)*100);
+      bar.style.width = pct+"%";
+      if(lv >= 0){
+        bar.className = "cftc-fill bull";
+        bar.style.left = "50%"; bar.style.right = "auto";
+      } else {
+        bar.className = "cftc-fill bear";
+        bar.style.right = "50%"; bar.style.left = "auto";
+      }
+    }
+  }
+}
+
+async function loadHistory(){
+  try{
+    const resp = await fetch("/api/history?horizon=30");
+    if(!resp.ok) throw new Error("HTTP "+resp.status);
+    const data = await resp.json();
+    if(Array.isArray(data) && data.length){
+      _historyData = data;
+      buildAllCharts(data);
+    } else {
+      // Model not ready yet — retry
+      setTimeout(loadHistory, 5000);
+    }
+  } catch(e){
+    console.warn("History fetch failed:", e.message);
+    setTimeout(loadHistory, 8000);
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   REALTIME DATA (SSE + poll fallback)
+══════════════════════════════════════════════════ */
+const _rt = {};
+
+function applyRealtime(rt){
+  if(!rt) return;
+
+  /* Copper */
+  if(rt.copper != null){
+    updateTickerCard("cu", rt.copper, {prefix:"$", decimals:4});
+    if(_rt.copper != null && rt.copper !== _rt.copper){
+      updateTickerCard("cu", rt.copper, {prefix:"$", decimals:4});
+    }
+    _rt.copper = rt.copper;
+  }
+
+  /* USD */
+  if(rt.usd != null){
+    updateTickerCard("usd", rt.usd, {decimals:2, highIsGood:false});
+    _rt.usd = rt.usd;
+  }
+
+  /* BDI */
+  if(rt.bdi != null){
+    updateTickerCard("bdi", rt.bdi, {decimals:0});
+    _rt.bdi = rt.bdi;
+  }
+
+  /* VIX */
+  if(rt.vix != null){
+    updateTickerCard("vix", rt.vix, {decimals:1, vixMode:true});
+    const el = document.getElementById("tc-vix-val");
+    if(el) el.style.color = rt.vix > 30 ? "var(--dn)" : rt.vix > 20 ? "var(--cu-lt)" : "var(--up)";
+    _rt.vix = rt.vix;
+  }
+
+  /* Gold */
+  if(rt.gold != null){
+    updateTickerCard("gold", rt.gold, {prefix:"$", decimals:0});
+    _rt.gold = rt.gold;
+  }
+
+  /* CFTC */
+  if(rt.cftc_net != null){
+    const pct = (rt.cftc_net * 100).toFixed(1);
+    const el = document.getElementById("tc-cftc-val");
+    if(el){ el.textContent = (rt.cftc_net>=0?"+":"")+pct+"%"; el.style.color = rt.cftc_net>=0?"var(--up)":"var(--dn)"; }
+    _rt.cftc_net = rt.cftc_net;
+  }
+
+  /* LME */
+  if(rt.lme != null){
+    _rt.lme = rt.lme;
+  }
+
+  /* PMI */
+  if(rt.pmi != null) _rt.pmi = rt.pmi;
+}
+
+function connectSSE(){
+  const es = new EventSource("/stream");
+  window._sseConn = es;
+  es.onmessage = e => {
+    try{
+      const d = JSON.parse(e.data);
+      applyRealtime(d.realtime || {});
+    } catch(err){}
+  };
+  es.onerror = () => { es.close(); window._sseConn=null; setTimeout(pollREST, 15000); };
+}
+
+async function pollREST(){
+  try{
+    const r = await fetch("/api/prices");
+    if(r.ok){ const rt = await r.json(); applyRealtime(rt); }
+  } catch(e){}
+  setTimeout(pollREST, 30000);
+}
+
+/* ══════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════ */
+loadHistory();
+connectSSE();
+pollREST();
+
+async function doLogout(){
+  await fetch("/api/logout", {method:"POST"});
+  window.location.href = "/";
+}
+</script>
+
+<!-- ═══ PREMIUM TICKER BAR ═══════════════════════════════════════ -->
+<style>
+#ticker-bar{position:fixed;bottom:0;left:0;right:0;height:38px;z-index:9999;
+  background:linear-gradient(180deg,#08090d 0%,#060709 100%);
+  border-top:1px solid #1a2030;overflow:hidden;display:flex;align-items:center;user-select:none}
+#ticker-badge{flex-shrink:0;display:flex;align-items:center;gap:7px;padding:0 18px 0 16px;
+  height:100%;border-right:1px solid #1a2030;
+  background:linear-gradient(90deg,#0f1218,#08090d);z-index:2}
+#ticker-badge-dot{width:6px;height:6px;border-radius:50%;background:#F5A623;
+  box-shadow:0 0 7px #F5A623aa;animation:tkpulse 2.8s ease-in-out infinite}
+@keyframes tkpulse{0%,100%{opacity:0.5;box-shadow:0 0 4px #F5A623aa}50%{opacity:1;box-shadow:0 0 12px #F5A623}}
+#ticker-badge-text{font-family:'Bebas Neue','Arial Narrow',sans-serif;font-size:12px;letter-spacing:2.5px;color:#F5A623}
+#ticker-ts{flex-shrink:0;padding:0 14px;height:100%;display:flex;align-items:center;
+  border-left:1px solid #1a2030;font-family:'DM Mono','Courier New',monospace;
+  font-size:9px;letter-spacing:1px;color:#3a4458;background:linear-gradient(270deg,#0f1218,#08090d);z-index:2}
+#ticker-overflow{flex:1;overflow:hidden;height:100%;position:relative}
+#ticker-track{display:inline-flex;align-items:center;height:100%;white-space:nowrap;
+  will-change:transform;animation:tkscroll 55s linear infinite}
+#ticker-track:hover{animation-play-state:paused}
+@keyframes tkscroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.tk-item{display:inline-flex;align-items:center;gap:8px;padding:0 24px 0 0;
+  font-family:'DM Mono','Courier New',monospace;font-size:11px;letter-spacing:0.3px;cursor:default}
+.tk-sep{display:inline-block;width:1px;height:16px;background:#1a2030;margin-right:24px;vertical-align:middle;flex-shrink:0}
+.tk-label{font-size:8px;letter-spacing:2px;text-transform:uppercase;color:#3a4458;margin-right:2px}
+.tk-val{font-size:11.5px;font-weight:500;color:#c8ccd8;transition:color 0.4s}
+.tk-val.tk-up{color:#00D68F}.tk-val.tk-dn{color:#FF3B5C}.tk-val.tk-flat{color:#F5A623}
+.tk-chg{font-size:9px}
+.tk-chg.tk-up{color:#00D68Faa}.tk-chg.tk-dn{color:#FF3B5Caa}.tk-chg.tk-flat{color:#F5A623aa}
+</style>
+<div id="ticker-bar">
+  <div id="ticker-badge">
+    <div id="ticker-badge-dot"></div>
+    <div id="ticker-badge-text">LIVE</div>
+  </div>
+  <div id="ticker-overflow">
+    <div id="ticker-track"></div>
+  </div>
+  <div id="ticker-ts">--:-- UTC</div>
+</div>
+<script>
+(function(){
+  const SPEED = 55;
+  let _prev = {}, _data = {copper:null,usd:null,bdi:null,vix:null,gold:null,cftc_net:null,pmi:null,lme:null,ts:null};
+
+  const ITEMS = [
+    {label:"COPPER",   key:"copper",   fmt:v=>"$"+v.toFixed(4),               sfx:" $/lb", delta:true},
+    {label:"DXY",      key:"usd",      fmt:v=>v.toFixed(2),                   sfx:"",      delta:true},
+    {label:"BDI",      key:"bdi",      fmt:v=>Math.round(v).toLocaleString(), sfx:"",      delta:false},
+    {label:"VIX",      key:"vix",      fmt:v=>v.toFixed(2),                   sfx:"",      delta:true,
+      colorFn:v=>v==null?"":v>25?"tk-dn":v<15?"tk-up":"tk-flat"},
+    {label:"GOLD",     key:"gold",     fmt:v=>"$"+Math.round(v).toLocaleString(), sfx:" /oz", delta:true},
+    {label:"CFTC NET", key:"cftc_net", fmt:v=>(v*100>=0?"+":"")+(v*100).toFixed(1)+"%", sfx:"", delta:false,
+      colorFn:v=>v==null?"":v>0?"tk-up":v<0?"tk-dn":"tk-flat"},
+    {label:"LME INV",  key:"lme",      fmt:v=>Math.round(v).toLocaleString()+"t", sfx:"",  delta:false},
+    {label:"PMI",      key:"pmi",      fmt:v=>v.toFixed(1),                   sfx:"",      delta:false,
+      colorFn:v=>v==null?"":v>50?"tk-up":v<50?"tk-dn":"tk-flat"},
+  ];
+
+  function cls(v, prev, fn){
+    if(fn) return fn(v);
+    if(v==null||prev==null) return "tk-flat";
+    if(v > prev*1.0001) return "tk-up";
+    if(v < prev*0.9999) return "tk-dn";
+    return "tk-flat";
+  }
+  function chgStr(v, prev){
+    if(v==null||prev==null) return "";
+    const d = (v-prev)/Math.abs(prev||1)*100;
+    return (d>=0?"▲":"▼")+Math.abs(d).toFixed(2)+"%";
+  }
+  function buildHTML(data){
+    return ITEMS.map(it=>{
+      const v=data[it.key], p=_prev[it.key];
+      const c=cls(v,p,it.colorFn), chg=it.delta?chgStr(v,p):"";
+      return `<div class="tk-item"><span class="tk-label">${it.label}</span>`+
+             `<span class="tk-val ${c}">${v!=null?it.fmt(v)+it.sfx:"—"}</span>`+
+             (chg?`<span class="tk-chg ${c}">${chg}</span>`:"")+
+             `</div><div class="tk-sep"></div>`;
+    }).join("");
+  }
+  function render(data){
+    const tr = document.getElementById("ticker-track");
+    if(!tr) return;
+    const inner = buildHTML(data);
+    tr.innerHTML = inner + inner;
+    const dur = Math.round(tr.scrollWidth/2/SPEED);
+    tr.style.animationDuration = dur+"s";
+  }
+  function update(inc){
+    let changed = false;
+    Object.keys(inc).forEach(k=>{
+      if(inc[k]!==undefined && inc[k]!==_data[k]){
+        _prev[k]=_data[k]; _data[k]=inc[k]; changed=true;
+      }
+    });
+    if(changed) render(_data);
+    const ts = document.getElementById("ticker-ts");
+    if(ts && _data.ts) ts.textContent = _data.ts;
+  }
+  function connectSSE(){
+    const es = new EventSource("/stream");
+    es.onmessage = e => {
+      try{
+        const d = JSON.parse(e.data), rt = d.realtime||{};
+        update({
+          copper:rt.copper??null, usd:rt.usd??null, bdi:rt.bdi??null,
+          vix:rt.vix??null, gold:rt.gold??null, cftc_net:rt.cftc_net??null,
+          lme:rt.lme??null, pmi:rt.pmi??null, ts:rt.ts||d.ts||null
+        });
+      } catch(err){}
+    };
+    es.onerror = () => { es.close(); setTimeout(pollREST, 15000); };
+  }
+  async function pollREST(){
+    try{
+      const r = await fetch("/api/prices");
+      if(r.ok){
+        const rt = await r.json();
+        update({
+          copper:rt.copper??null, usd:rt.usd??null, bdi:rt.bdi??null,
+          vix:rt.vix??null, gold:rt.gold??null, cftc_net:rt.cftc_net??null,
+          lme:rt.lme??null, pmi:rt.pmi??null, ts:rt.ts||null
+        });
+      }
+    } catch(e){}
+    setTimeout(pollREST, 30000);
+  }
+  render(_data);
+  connectSSE();
+  pollREST();
+})();
+</script>
+
+<!-- ── HUB BACK TRANSITION ─────────────────────────────── -->
+<style>
+#back-overlay{
+  position:fixed;inset:0;z-index:8999;
+  background:#06070A;
+  opacity:0;pointer-events:none;
+  transition:opacity 0.18s ease;
+}
+#back-overlay.show{opacity:1;pointer-events:all}
+</style>
+<div id="back-overlay"></div>
+<script>
+(function(){
+  function goHub(e){
+    var el = e.currentTarget;
+    var href = el.getAttribute('href');
+    if(!href || href === '#') return;
+    e.preventDefault();
+    if(window._sseConn){ window._sseConn.close(); window._sseConn=null; }
+    var ov = document.getElementById('back-overlay');
+    if(ov) ov.classList.add('show');
+    setTimeout(function(){ window.location.href = href; }, 170);
+  }
+  // intercept logo + nav-back
+  document.querySelectorAll('a.logo, a.nav-back').forEach(function(a){
+    a.addEventListener('click', goHub);
+  });
+})();
+</script>
+
+</body>
+</html>

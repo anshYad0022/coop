@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CUPRUM — Sign In</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cu:#C97D10;--cu-lt:#F5A623;--cu-glow:#E8900035;
+  --bg:#06070A;--bg2:#0A0C10;--bg3:#0F1218;
+  --border:#1A2030;--text:#F2F4FC;--muted:#8A96B0;--dim:#4A5870;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'Bebas Neue','Arial Narrow',sans-serif;
+  --mono:'DM Mono','Courier New',monospace;
+}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--serif);
+  display:grid;grid-template-columns:1fr 500px;
+}
+
+/* ── LEFT PANEL ── */
+.left{
+  position:relative;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  padding:60px;
+  background:
+    radial-gradient(ellipse 70% 55% at 25% 45%,#B8720E16 0%,transparent 60%),
+    radial-gradient(ellipse 40% 30% at 70% 10%,#4FC3F708 0%,transparent 50%),
+    linear-gradient(160deg,#0D0F14 0%,var(--bg) 100%);
+}
+.left::before{
+  content:'';position:absolute;inset:0;z-index:0;
+  background-image:
+    linear-gradient(var(--border) 1px,transparent 1px),
+    linear-gradient(90deg,var(--border) 1px,transparent 1px);
+  background-size:52px 52px;opacity:0.14;
+}
+.left::after{
+  content:'Cu';
+  position:absolute;
+  font-family:var(--sans);font-size:380px;
+  color:#B8720E08;
+  top:50%;left:40%;
+  transform:translate(-50%,-50%);
+  pointer-events:none;user-select:none;line-height:1;z-index:0;
+}
+.lc{position:relative;z-index:1}
+
+.eyebrow{
+  font-family:var(--mono);font-size:9px;letter-spacing:3px;
+  color:var(--cu);text-transform:uppercase;margin-bottom:16px;
+}
+.big-title{
+  font-family:var(--sans);
+  font-size:clamp(64px,9vw,124px);line-height:0.88;
+  letter-spacing:2px;color:var(--text);margin-bottom:24px;
+}
+.big-title em{color:var(--cu-lt);font-style:normal;display:block}
+.left-desc{
+  font-family:var(--serif);
+  font-size:15px;font-style:italic;color:var(--muted);
+  max-width:420px;line-height:1.7;margin-bottom:44px;
+}
+.stats{display:flex;gap:36px;flex-wrap:wrap}
+.s-val{font-family:var(--sans);font-size:32px;color:var(--cu-lt)}
+.s-key{font-family:var(--mono);font-size:8px;letter-spacing:2px;color:var(--dim);text-transform:uppercase}
+
+/* glows */
+.glow-orb{
+  position:absolute;pointer-events:none;border-radius:50%;
+  background:radial-gradient(circle,var(--c) 0%,transparent 70%);
+}
+
+/* ── RIGHT PANEL ── */
+.right{
+  display:flex;align-items:center;justify-content:center;
+  background:var(--bg2);
+  border-left:1px solid var(--border);
+  padding:60px 48px;
+  position:relative;overflow:hidden;
+}
+.right::before{
+  content:'';position:absolute;top:-100px;right:-100px;
+  width:400px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,#B8720E0C 0%,transparent 65%);
+  pointer-events:none;
+}
+
+.box{width:100%;max-width:360px;position:relative;z-index:1}
+
+.box-logo{
+  display:flex;align-items:center;gap:12px;
+  font-family:var(--sans);font-size:20px;letter-spacing:3px;
+  color:var(--cu-lt);margin-bottom:44px;
+}
+.logo-orb{
+  width:28px;height:28px;border-radius:50%;flex-shrink:0;
+  background:conic-gradient(var(--cu-lt) 0deg,var(--cu) 130deg,#5C3606 250deg,var(--cu-lt) 360deg);
+  box-shadow:0 0 14px var(--cu-glow);
+}
+
+.box-title{
+  font-family:var(--sans);font-size:40px;
+  letter-spacing:2px;color:var(--text);margin-bottom:4px;
+}
+.box-sub{
+  font-family:var(--mono);font-size:9px;letter-spacing:2px;
+  color:var(--muted);text-transform:uppercase;margin-bottom:36px;
+}
+
+.field{margin-bottom:20px}
+.field label{
+  font-family:var(--mono);font-size:8px;letter-spacing:2px;
+  color:var(--muted);text-transform:uppercase;display:block;margin-bottom:8px;
+}
+.field input{
+  width:100%;background:var(--bg3);
+  border:1px solid #1E2A3A;border-radius:3px;
+  padding:13px 16px;color:var(--text);
+  font-family:var(--mono);font-size:13px;
+  outline:none;transition:border-color 0.2s,box-shadow 0.2s;
+}
+.field input:focus{
+  border-color:var(--cu);
+  box-shadow:0 0 0 3px #B8720E18;
+}
+.field input::placeholder{color:var(--dim)}
+
+.lbtn{
+  width:100%;padding:14px;border:none;border-radius:3px;
+  background:var(--cu);color:#000;
+  font-family:var(--mono);font-size:11px;font-weight:500;
+  letter-spacing:2px;text-transform:uppercase;
+  cursor:pointer;transition:all 0.2s;margin-top:6px;
+}
+.lbtn:hover:not(:disabled){
+  background:var(--cu-lt);
+  box-shadow:0 0 28px #F5A62338;
+}
+.lbtn:disabled{opacity:0.45;cursor:not-allowed}
+
+.err{
+  font-family:var(--mono);font-size:10px;
+  color:#FF4D6A;
+  background:#FF4D6A0C;border:1px solid #FF4D6A28;
+  border-radius:3px;padding:10px 14px;
+  margin-top:14px;display:none;
+}
+
+.hint{
+  margin-top:28px;padding-top:20px;
+  border-top:1px solid var(--border);
+  font-family:var(--mono);font-size:8px;
+  color:var(--dim);letter-spacing:1px;line-height:2;
+}
+.hint strong{color:var(--muted)}
+
+.back-link{
+  position:absolute;top:24px;left:24px;
+  font-family:var(--mono);font-size:9px;letter-spacing:2px;
+  color:var(--muted);text-decoration:none;
+  display:flex;align-items:center;gap:6px;
+  transition:color 0.2s;
+}
+.back-link:hover{color:var(--cu-lt)}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+.spn{
+  display:inline-block;width:11px;height:11px;
+  border:2px solid #00000050;border-top-color:#000;
+  border-radius:50%;animation:spin .7s linear infinite;
+  vertical-align:middle;margin-right:6px;
+}
+
+/* fade in */
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.box{animation:fadeUp 0.6s ease both}
+.lc{animation:fadeUp 0.7s 0.1s ease both}
+</style>
+</head>
+<body>
+
+<div class="left">
+  <div class="lc">
+    <div class="eyebrow">Institutional Commodity Research · Employee Portal</div>
+    <h1 class="big-title">
+      COPPER
+      <em>SIGNAL</em>
+    </h1>
+    <p class="left-desc">
+      Quantitative macro intelligence for copper futures. ML-driven directional
+      forecasting, real-time market data, institutional research and live news
+      — unified in one secure platform.
+    </p>
+    <div class="stats">
+      <div><div class="s-val">4</div><div class="s-key">Intel Panels</div></div>
+      <div><div class="s-val">16</div><div class="s-key">ML Features</div></div>
+      <div><div class="s-val">10Y</div><div class="s-key">Data History</div></div>
+      <div><div class="s-val">Live</div><div class="s-key">Price Feed</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="right">
+  <a href="/" class="back-link">← Back to Platform</a>
+  <div class="box">
+    <div class="box-logo">
+      <div class="logo-orb"></div>
+      CUPRUM
+    </div>
+    <div class="box-title">SIGN IN</div>
+    <div class="box-sub">Employee Access Required</div>
+
+    <div class="field">
+      <label>Username</label>
+      <input id="u" type="text" placeholder="e.g. analyst" autocomplete="username">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input id="p" type="password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+
+    <button class="lbtn" id="btn" onclick="go()">Access Platform</button>
+    <div class="err" id="err"></div>
+
+    <div class="hint">
+      Demo credentials<br>
+      <strong>analyst</strong> / cuprum2024<br>
+      <strong>trader&nbsp;&nbsp;</strong> / copper@123<br>
+      <strong>admin&nbsp;&nbsp;&nbsp;</strong> / blackrock!
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('u').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('p').focus()});
+document.getElementById('p').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+
+async function go() {
+  const btn=document.getElementById('btn'),err=document.getElementById('err');
+  const u=document.getElementById('u').value.trim(),p=document.getElementById('p').value;
+  if(!u||!p){show('Please enter username and password.');return;}
+  btn.disabled=true;
+  btn.innerHTML='<span class="spn"></span>Authenticating…';
+  err.style.display='none';
+  try {
+    const r=await fetch('/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    const d=await r.json();
+    if(d.ok){
+      btn.textContent='Welcome…';
+      window.location.href='/dashboard';
+    } else {
+      show(d.error||'Authentication failed.');
+      reset();
+    }
+  } catch(e){show('Network error. Please try again.');reset();}
+}
+function show(m){const e=document.getElementById('err');e.textContent=m;e.style.display='block';}
+function reset(){const b=document.getElementById('btn');b.disabled=false;b.textContent='Access Platform';}
+</script>
+</body>
+</html>

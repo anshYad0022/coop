@@ -1,0 +1,9 @@
+{
+  "name": "copper",
+  "source": "yfinance",
+  "rows": 2515,
+  "date_start": "2016-04-25",
+  "date_end": "2026-04-24",
+  "written_at": "2026-04-25T11:42:47Z",
+  "written_epoch": 1777117367.0183847
+}

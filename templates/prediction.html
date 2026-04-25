@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CUPRUM — Prediction Model</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+body{animation:pgIn 0.3s ease both}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cu:#C97D10;--cu-lt:#F5A623;--cu-pale:#F5A62312;--cu-line:#F5A62330;
+  --up:#00D68F;--dn:#FF3B5C;--blue:#4FC3F7;--purple:#CE93D8;--teal:#26C6DA;
+  --bg:#06070A;--bg2:#0A0C10;--bg3:#0F1218;--bg4:#141820;
+  --border:#1A2030;--border2:#242E40;
+  --text:#F2F4FC;--muted:#8A96B0;--dim:#4A5870;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'Bebas Neue','Arial Narrow',sans-serif;
+  --mono:'DM Mono','Courier New',monospace;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--serif);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  background-size:160px;opacity:0.5}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 40% at 50% 0%,#B8720E0D 0%,transparent 65%)}
+.shell{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh}
+
+/* ── TOPBAR ── */
+.topbar{position:sticky;top:0;z-index:200;display:flex;align-items:center;justify-content:space-between;
+  padding:0 32px;height:60px;border-bottom:1px solid var(--border);
+  background:rgba(6,7,10,0.96);backdrop-filter:blur(18px)}
+.logo{display:flex;align-items:center;gap:11px;font-family:var(--sans);font-size:22px;letter-spacing:3px;color:var(--cu-lt);text-decoration:none}
+.logo-orb{width:24px;height:24px;border-radius:50%;flex-shrink:0;
+  background:conic-gradient(var(--cu-lt) 0deg,var(--cu) 140deg,#5C3606 260deg,var(--cu-lt) 360deg);box-shadow:0 0 12px #F5A62340}
+.logo-sub{font-family:var(--mono);font-size:7px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;display:block;margin-top:-4px}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.nav-back{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;
+  padding:7px 16px;border:1px solid var(--border);border-radius:3px;background:transparent;color:var(--muted);
+  cursor:pointer;text-decoration:none;transition:all 0.2s}
+.nav-back:hover{border-color:var(--cu);color:var(--cu-lt)}
+.user-chip{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:1px}
+.user-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--cu) 0%,#5C3606 100%);
+  display:flex;align-items:center;justify-content:center;font-family:var(--sans);font-size:13px;color:#000}
+.btn-logout{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;
+  padding:7px 16px;border:1px solid var(--border);border-radius:3px;background:transparent;color:var(--muted);cursor:pointer;transition:all 0.2s}
+.btn-logout:hover{border-color:var(--cu);color:var(--cu-lt)}
+
+/* ── PAGE HEADER ── */
+.page-hdr{padding:44px 52px 36px;border-bottom:1px solid var(--border)}
+.page-hdr-top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.page-eyebrow{font-family:var(--mono);font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--cu);margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.page-eyebrow::before{content:'';display:block;width:28px;height:1px;background:var(--cu)}
+.page-title{font-family:var(--sans);font-size:clamp(32px,3.5vw,52px);letter-spacing:2px;color:var(--text);line-height:1}
+.page-title em{color:var(--cu-lt);font-style:normal}
+.horizon-tabs{display:flex;gap:8px}
+.htab{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+  padding:8px 20px;border:1px solid var(--border);border-radius:4px;
+  background:transparent;color:var(--muted);cursor:pointer;transition:all 0.2s}
+.htab.active{border-color:var(--cu);background:var(--cu-pale);color:var(--cu-lt)}
+.htab:hover:not(.active){border-color:var(--border2);color:var(--text)}
+
+/* ── MAIN CONTENT ── */
+.content{padding:36px 52px 60px;display:flex;flex-direction:column;gap:28px}
+
+/* ── LOADING / ERROR ── */
+.loading-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:340px;gap:16px;text-align:center}
+.loading-spinner{width:40px;height:40px;border:2px solid var(--border);border-top-color:var(--cu);border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+.error-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:200px;gap:12px;text-align:center}
+.error-text{font-family:var(--mono);font-size:11px;color:var(--dn);letter-spacing:1.5px}
+.error-detail{font-family:var(--mono);font-size:9px;color:var(--muted);max-width:500px;line-height:1.8}
+
+/* ── SIGNAL HERO ── */
+.signal-hero{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.sig-main{background:var(--bg2);border:1px solid var(--border);border-radius:14px;
+  padding:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.sig-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:20px}
+.sig-arrow{font-size:80px;line-height:1;margin-bottom:12px}
+.sig-arrow.UP{color:var(--up);text-shadow:0 0 40px #00D68F50}
+.sig-arrow.DOWN{color:var(--dn);text-shadow:0 0 40px #FF3B5C50}
+.sig-word{font-family:var(--sans);font-size:52px;letter-spacing:4px;line-height:1;margin-bottom:8px}
+.sig-word.UP{color:var(--up)}
+.sig-word.DOWN{color:var(--dn)}
+.sig-prob{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.sig-conf{font-family:var(--mono);font-size:10px;letter-spacing:1px;margin-top:10px;
+  padding:4px 14px;border-radius:20px;display:inline-block}
+.sig-conf.High{background:#00D68F18;color:var(--up);border:1px solid #00D68F30}
+.sig-conf.Medium{background:#F5A62318;color:var(--cu-lt);border:1px solid #F5A62330}
+.sig-conf.Low{background:#5A647818;color:var(--muted);border:1px solid #5A647830}
+.sig-stat{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:28px 30px;display:flex;flex-direction:column;gap:20px}
+.stat-row{display:flex;flex-direction:column;gap:6px}
+.stat-key{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.stat-val{font-family:var(--sans);font-size:36px;letter-spacing:1px;color:var(--cu-lt);line-height:1}
+.stat-val.up{color:var(--up)}
+.stat-val.dn{color:var(--dn)}
+.stat-bar-wrap{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.stat-bar{height:100%;border-radius:2px;transition:width 0.8s ease}
+.stat-bar.up{background:var(--up)}
+.stat-bar.dn{background:var(--dn)}
+
+/* ── SECTION CARDS ── */
+.section-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:32px 36px}
+.section-title{font-family:var(--sans);font-size:22px;letter-spacing:2px;color:var(--text);margin-bottom:6px}
+.section-sub{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:28px}
+
+/* ── INDICATORS ── */
+.indicators-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.ind-box{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:18px 20px}
+.ind-label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.ind-val{font-family:var(--sans);font-size:26px;color:var(--text);line-height:1}
+.ind-sub{font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:4px}
+
+/* ── CHART ── */
+.chart-wrap{position:relative;height:220px}
+
+/* ── DRIVERS ── */
+.driver-rows{display:flex;flex-direction:column;gap:14px}
+.driver-row{display:grid;grid-template-columns:200px 1fr 60px 70px;align-items:center;gap:16px}
+.driver-name{font-family:var(--mono);font-size:10px;letter-spacing:0.8px;color:var(--text)}
+.driver-bar-wrap{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.driver-bar-fill{height:100%;border-radius:3px;transition:width 1s ease}
+.driver-bar-fill.bull{background:linear-gradient(90deg,#00D68F60,var(--up))}
+.driver-bar-fill.bear{background:linear-gradient(90deg,#FF3B5C60,var(--dn))}
+.driver-pct{font-family:var(--mono);font-size:10px;color:var(--muted);text-align:right}
+.driver-badge{font-family:var(--mono);font-size:8px;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:3px;text-align:center}
+.driver-badge.bull{background:#00D68F15;color:var(--up);border:1px solid #00D68F30}
+.driver-badge.bear{background:#FF3B5C15;color:var(--dn);border:1px solid #FF3B5C30}
+
+/* ── MODEL METRICS ── */
+.metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.metric-box{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:20px 22px}
+.metric-label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.metric-val{font-family:var(--sans);font-size:32px;letter-spacing:1px;color:var(--cu-lt);line-height:1}
+.empty-note{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:1px;text-align:center;padding:32px 0}
+
+/* ── HOW THE MODEL WORKS TOGGLE ── */
+.explain-toggle{display:flex;align-items:center;justify-content:space-between;cursor:pointer;
+  background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:28px 36px;
+  transition:border-color 0.2s;user-select:none}
+.explain-toggle:hover{border-color:var(--cu)}
+.explain-toggle-left{display:flex;align-items:center;gap:18px}
+.explain-toggle-icon{width:48px;height:48px;border-radius:10px;
+  background:linear-gradient(135deg,var(--cu-pale),transparent);border:1px solid var(--cu-line);
+  display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.explain-toggle-title{font-family:var(--sans);font-size:26px;letter-spacing:2px;color:var(--text)}
+.explain-toggle-desc{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.explain-toggle-arrow{font-family:var(--mono);font-size:18px;color:var(--cu);transition:transform 0.35s ease}
+.explain-toggle.open .explain-toggle-arrow{transform:rotate(180deg)}
+
+/* ── EXPLAIN PANEL ── */
+.explain-panel{display:none;flex-direction:column;gap:28px;animation:fadeSlide 0.4s ease}
+.explain-panel.open{display:flex}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+
+/* PANEL SECTION HEADERS */
+.exp-section{background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.exp-section-hdr{padding:24px 32px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px}
+.exp-section-num{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--cu);
+  background:var(--cu-pale);border:1px solid var(--cu-line);border-radius:4px;
+  padding:4px 10px;text-transform:uppercase}
+.exp-section-title{font-family:var(--sans);font-size:20px;letter-spacing:2px;color:var(--text)}
+.exp-section-desc{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;margin-top:3px}
+.exp-body{padding:28px 32px}
+
+/* S1: Variable Impact — horizontal bars */
+.impact-chart{display:flex;flex-direction:column;gap:12px}
+.impact-row{display:grid;grid-template-columns:190px 1fr 54px;align-items:center;gap:14px}
+.impact-label{font-family:var(--mono);font-size:10px;letter-spacing:0.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.impact-track{position:relative;height:8px;background:var(--border);border-radius:4px;overflow:visible}
+.impact-bar{position:absolute;top:0;height:100%;border-radius:4px;transition:width 1.2s cubic-bezier(.22,1,.36,1)}
+.impact-bar.bull{background:linear-gradient(90deg,var(--up),#00D68Faa);left:0}
+.impact-bar.bear{background:linear-gradient(90deg,var(--dn)aa,var(--dn));right:0}
+.impact-pct{font-family:var(--mono);font-size:9px;text-align:right;white-space:nowrap}
+.impact-pct.bull{color:var(--up)}
+.impact-pct.bear{color:var(--dn)}
+.impact-legend{display:flex;gap:20px;margin-bottom:20px}
+.impact-legend-item{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.impact-legend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+/* Composite signals strip */
+.composite-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px;padding-top:24px;border-top:1px solid var(--border)}
+.composite-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:18px 20px}
+.composite-label{font-family:var(--mono);font-size:8px;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+.composite-label.demand{color:var(--up)}
+.composite-label.financial{color:var(--dn)}
+.composite-label.supply{color:var(--blue)}
+.composite-gauge{height:4px;background:var(--border);border-radius:2px;margin-bottom:10px;overflow:hidden}
+.composite-gauge-fill{height:100%;border-radius:2px;transition:width 1.4s ease}
+.composite-gauge-fill.demand{background:var(--up)}
+.composite-gauge-fill.financial{background:var(--dn)}
+.composite-gauge-fill.supply{background:var(--blue)}
+.composite-val{font-family:var(--sans);font-size:22px;letter-spacing:1px;color:var(--text)}
+.composite-sub{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:4px;line-height:1.6}
+
+/* S2: Why probability */
+.why-box{background:var(--bg3);border-left:3px solid var(--cu);border-radius:0 10px 10px 0;padding:20px 24px;margin-bottom:20px}
+.why-headline{font-family:var(--serif);font-size:17px;color:var(--text);font-style:italic;line-height:1.5;margin-bottom:16px}
+.why-factors{display:flex;flex-direction:column;gap:10px}
+.why-factor{display:flex;align-items:flex-start;gap:12px;font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.6}
+.why-factor-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.why-factor-dot.bear{background:var(--dn)}
+.why-factor-dot.bull{background:var(--up)}
+.why-note{font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:16px;padding-top:16px;border-top:1px solid var(--border);line-height:1.8}
+
+/* S3: What-if sensitivity */
+.sensitivity-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.sens-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:20px 22px;transition:border-color 0.2s}
+.sens-card:hover{border-color:var(--border2)}
+.sens-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sens-feature{font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.sens-effect-badge{font-family:var(--mono);font-size:8px;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:3px}
+.sens-effect-badge.bullish{background:#00D68F15;color:var(--up);border:1px solid #00D68F30}
+.sens-effect-badge.bearish{background:#FF3B5C15;color:var(--dn);border:1px solid #FF3B5C30}
+.sens-interpretation{font-family:var(--serif);font-size:13px;color:var(--text);line-height:1.5;margin-bottom:14px}
+.sens-bar-row{display:flex;align-items:center;gap:10px}
+.sens-base-label{font-family:var(--mono);font-size:8px;color:var(--dim);white-space:nowrap}
+.sens-track{flex:1;height:6px;background:var(--border);border-radius:3px;position:relative;overflow:hidden}
+.sens-base-mark{position:absolute;top:-2px;height:10px;width:2px;background:var(--muted);border-radius:1px}
+.sens-fill{position:absolute;top:0;height:100%;border-radius:3px;transition:width 1.2s ease}
+.sens-fill.bull{background:var(--up);left:0}
+.sens-fill.bear{background:var(--dn);left:0}
+.sens-new-prob{font-family:var(--mono);font-size:9px;white-space:nowrap}
+.sens-delta{font-family:var(--mono);font-size:10px;font-weight:500}
+.sens-delta.pos{color:var(--up)}
+.sens-delta.neg{color:var(--dn)}
+
+/* S4: Correlation matrix */
+.heatmap-wrap{overflow-x:auto}
+.heatmap-table{border-collapse:collapse;font-family:var(--mono);font-size:8px}
+.heatmap-table th{padding:4px 6px;color:var(--muted);letter-spacing:0.5px;font-weight:400;white-space:nowrap;text-align:right}
+.heatmap-table th.row-label{text-align:right;padding-right:12px;color:var(--text);font-size:8px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.heatmap-cell{width:26px;height:26px;text-align:center;border-radius:3px;font-size:7px;color:var(--text);cursor:default;transition:opacity 0.15s}
+.heatmap-cell:hover{opacity:0.8}
+.lag-corr-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:20px}
+.lag-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:18px 20px}
+.lag-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.lag-feature{font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.lag-badge{font-family:var(--mono);font-size:8px;letter-spacing:1px;text-transform:uppercase;
+  padding:3px 8px;border-radius:3px;background:var(--cu-pale);color:var(--cu-lt);border:1px solid var(--cu-line)}
+.lag-corr-val{font-family:var(--sans);font-size:28px;letter-spacing:1px;line-height:1;margin-bottom:6px}
+.lag-corr-val.pos{color:var(--up)}
+.lag-corr-val.neg{color:var(--dn)}
+.lag-bar-wrap{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:8px}
+.lag-bar-fill{height:100%;border-radius:2px}
+.lag-bar-fill.pos{background:var(--up)}
+.lag-bar-fill.neg{background:var(--dn)}
+.lag-desc{font-family:var(--mono);font-size:9px;color:var(--muted);line-height:1.6}
+
+/* S5: Math → Product mapping */
+.math-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.math-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:22px;transition:border-color 0.2s}
+.math-card:hover{border-color:var(--border2)}
+.math-icon{font-size:24px;margin-bottom:12px}
+.math-concept{font-family:var(--mono);font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--cu);margin-bottom:6px}
+.math-formula{font-family:var(--mono);font-size:10px;color:var(--text);background:var(--bg4);
+  border:1px solid var(--border);border-radius:4px;padding:6px 10px;margin-bottom:10px;overflow-x:auto;white-space:nowrap}
+.math-product{font-family:var(--serif);font-size:12px;color:var(--muted);line-height:1.6}
+.math-product strong{color:var(--text);font-weight:600}
+.coef-table-wrap{overflow-x:auto;margin-top:20px}
+.coef-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:9px}
+.coef-table th{padding:8px 12px;text-align:left;color:var(--muted);letter-spacing:1px;text-transform:uppercase;font-weight:400;border-bottom:1px solid var(--border)}
+.coef-table td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text)}
+.coef-table tr:last-child td{border-bottom:none}
+.coef-beta{font-family:var(--sans);font-size:16px;letter-spacing:1px}
+.coef-beta.pos{color:var(--up)}
+.coef-beta.neg{color:var(--dn)}
+.mc-warning{background:#FF3B5C08;border:1px solid #FF3B5C25;border-radius:8px;padding:14px 18px;
+  font-family:var(--mono);font-size:9px;color:var(--muted);line-height:1.8;margin-top:16px}
+.mc-warning strong{color:var(--dn)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<div class="topbar">
+  <a href="/hub" class="logo">
+    <div class="logo-orb"></div>
+    <div>CUPRUM<span class="logo-sub">Copper Intelligence</span></div>
+  </a>
+  <div class="topbar-right">
+    <a href="/hub" class="nav-back">← Hub</a>
+    <div class="user-chip">
+      <div class="user-avatar" id="uavatar">—</div>
+      <div>
+        <div style="color:var(--text);font-size:11px">{{ user_name }}</div>
+        <div style="font-size:9px;letter-spacing:1px">{{ user_role }}</div>
+      </div>
+    </div>
+    <button class="btn-logout" onclick="doLogout()">Logout</button>
+  </div>
+</div>
+
+<div class="page-hdr">
+  <div class="page-hdr-top">
+    <div>
+      <div class="page-eyebrow">Module 01 · ML Forecasting</div>
+      <div class="page-title">COPPER <em>PREDICTION</em> MODEL</div>
+    </div>
+    <div class="horizon-tabs">
+      <button class="htab" data-h="7"  onclick="loadHorizon(7)">7 Day</button>
+      <button class="htab active" data-h="30" onclick="loadHorizon(30)">30 Day</button>
+      <button class="htab" data-h="15" onclick="loadHorizon(15)">15 Day</button>
+    </div>
+  </div>
+</div>
+
+<div class="content" id="content">
+  <div class="loading-state">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Initialising model…</div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const uname = "{{ user_name }}";
+if(uname){
+  const p = uname.trim().split(" ");
+  document.getElementById("uavatar").textContent =
+    p.length>1 ? (p[0][0]+p[p.length-1][0]).toUpperCase() : p[0][0].toUpperCase();
+}
+
+let currentHorizon = 30;
+let sparkChart = null;
+let heatmapChart = null;
+
+function loadHorizon(h){
+  currentHorizon = h;
+  document.querySelectorAll(".htab").forEach(t=>t.classList.toggle("active", +t.dataset.h===h));
+  fetchPrediction(h);
+}
+
+async function fetchPrediction(h){
+  const c = document.getElementById("content");
+  c.innerHTML = `<div class="loading-state"><div class="loading-spinner"></div>
+    <div class="loading-text">Running model — ${h}-day horizon…</div></div>`;
+  if(sparkChart){ sparkChart.destroy(); sparkChart=null; }
+  if(heatmapChart){ heatmapChart.destroy(); heatmapChart=null; }
+
+  try{
+    const resp = await fetch(`/api/predict?horizon=${h}`);
+    const d = await resp.json();
+
+    if(d.error === "model_not_ready" || d.error === "boot_failed"){
+      const ready = (d.ready||[]).join(", ") || "none yet";
+      c.innerHTML = `<div class="loading-state"><div class="loading-spinner"></div>
+        <div class="loading-text">Model training… ready horizons: ${ready}</div></div>`;
+      setTimeout(()=>fetchPrediction(h), 4000);
+      return;
+    }
+    if(d.error){
+      c.innerHTML = `<div class="error-state">
+        <div class="error-text">⚠ API Error</div>
+        <div class="error-detail">${d.error}${d.detail?' — '+d.detail:''}</div></div>`;
+      return;
+    }
+    renderData(c, d, h);
+  } catch(e){
+    c.innerHTML = `<div class="error-state">
+      <div class="error-text">⚠ Network Error</div>
+      <div class="error-detail">${e.message}</div></div>`;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────── */
+/*  MAIN RENDER                                                     */
+/* ─────────────────────────────────────────────────────────────── */
+function renderData(c, d, h){
+  const pred = d.prediction    || {};
+  const met  = d.model_metrics || {};
+  const rt   = d.realtime      || {};
+  const sens = d.sensitivity   || [];
+  const lag  = d.lag_corr      || {};
+  const exp  = d.explain       || {};
+
+  const dir    = pred.direction  || "—";
+  const prob   = pred.prob_pct   != null ? Number(pred.prob_pct).toFixed(1) : "—";
+  const conf   = pred.confidence || "Low";
+  const arrow  = dir==="UP" ? "↑" : dir==="DOWN" ? "↓" : "→";
+  const isUp   = dir === "UP";
+  const probNum= pred.prob_pct != null ? Math.min(100,Math.max(0,pred.prob_pct)) : 50;
+
+  const fv  = d.feature_values || {};
+  const ind = Object.assign({}, pred.indicators||{}, fv, rt);
+  const cu  = ind.copper    != null ? "$"+Number(ind.copper).toFixed(2)  : "—";
+  const usd = ind.usd       != null ? Number(ind.usd).toFixed(2)         : "—";
+  const bdi = ind.bdi       != null ? Math.round(Number(ind.bdi))        : "—";
+  const inv = ind.inventory != null ? Number(ind.inventory).toLocaleString(undefined,{maximumFractionDigits:0}) : "—";
+  const pmi = ind.pmi       != null ? Number(ind.pmi).toFixed(1)         : "—";
+  const vix     = ind.vix      != null ? Number(ind.vix).toFixed(2)      : "—";
+  const gold    = ind.gold     != null ? "$"+Number(ind.gold).toFixed(2) : "—";
+  const cftcNet = ind.cftc_net != null ? Number(ind.cftc_net*100).toFixed(1) : "—";
+  const cuGold  = (ind.copper != null && ind.gold != null && ind.gold > 0)
+    ? (Number(ind.copper)/Number(ind.gold)*1000).toFixed(2) : "—";
+
+  const auc  = met.roc_auc     != null ? Number(met.roc_auc).toFixed(3)           : "—";
+  const acc  = met.accuracy    != null ? (Number(met.accuracy)*100).toFixed(1)+"%" : "—";
+  const cvmu = met.cv_auc_mean != null ? Number(met.cv_auc_mean).toFixed(3)        : "—";
+  const cvsd = met.cv_auc_std  != null ? Number(met.cv_auc_std).toFixed(3)         : "—";
+
+  // drivers
+  const drivers = pred.drivers || [];
+  const maxAbs  = drivers.reduce((m,dr)=>Math.max(m,Math.abs(dr.value||0)), 0.001);
+  const driverHTML = drivers.length ? drivers.map(dr=>{
+    const cls = dr.bullish ? "bull" : "bear";
+    const pct = Math.round(Math.abs(dr.value||0)/maxAbs*100);
+    return `<div class="driver-row">
+      <div class="driver-name">${dr.label||dr.feature}</div>
+      <div class="driver-bar-wrap"><div class="driver-bar-fill ${cls}" style="width:${pct}%"></div></div>
+      <div class="driver-pct">${(Math.abs(dr.value||0)*100).toFixed(1)}%</div>
+      <div class="driver-badge ${cls}">${dr.bullish?"↑ Bull":"↓ Bear"}</div>
+    </div>`;
+  }).join("") : `<div class="empty-note">No driver data</div>`;
+
+  c.innerHTML = `
+    <!-- HERO -->
+    <div class="signal-hero">
+      <div class="sig-main">
+        <div class="sig-label">Directional Signal · ${h}-Day Horizon</div>
+        <div class="sig-arrow ${dir}">${arrow}</div>
+        <div class="sig-word ${dir}">${dir}</div>
+        <div class="sig-prob">Probability: <strong style="color:var(--text)">${prob}%</strong></div>
+        <div class="sig-conf ${conf}">${conf} Confidence</div>
+      </div>
+      <div class="sig-stat">
+        <div class="stat-row">
+          <div class="stat-key">UP Probability</div>
+          <div class="stat-val ${isUp?"up":"dn"}">${prob}%</div>
+          <div class="stat-bar-wrap"><div class="stat-bar ${isUp?"up":"dn"}" style="width:${probNum}%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-key">Horizon</div>
+          <div class="stat-val">${h} Days</div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-key">Features Used</div>
+          <div class="stat-val" style="font-size:28px">${pred.n_features||"—"}</div>
+        </div>
+      </div>
+      <div class="sig-stat">
+        <div class="stat-row">
+          <div class="stat-key">VIX Fear Index</div>
+          <div class="stat-val" style="color:var(--purple)">${vix}</div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-key">Gold Spot ($/oz)</div>
+          <div class="stat-val" style="font-size:22px;color:var(--cu-lt)">${gold}</div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-key">CFTC Net Pos. (%)</div>
+          <div class="stat-val" style="font-size:22px">${cftcNet}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MARKET INDICATORS -->
+    <div class="section-card">
+      <div class="section-title">MARKET INDICATORS</div>
+      <div class="section-sub">Latest values used in the model</div>
+      <div class="indicators-grid">
+        <div class="ind-box"><div class="ind-label">Copper Spot</div><div class="ind-val">${cu}</div><div class="ind-sub">$/lb · COMEX HG=F</div></div>
+        <div class="ind-box"><div class="ind-label">USD Index</div><div class="ind-val">${usd}</div><div class="ind-sub">DXY · Dollar Strength</div></div>
+        <div class="ind-box"><div class="ind-label">Baltic Dry</div><div class="ind-val">${bdi}</div><div class="ind-sub">Shipping demand proxy</div></div>
+        <div class="ind-box"><div class="ind-label">LME Inventory</div><div class="ind-val">${inv}</div><div class="ind-sub">Tonnes on warrant</div></div>
+        <div class="ind-box"><div class="ind-label">China PMI</div><div class="ind-val">${pmi}</div><div class="ind-sub">Manufacturing activity</div></div>
+        <div class="ind-box"><div class="ind-label" style="color:var(--purple)">VIX</div><div class="ind-val" style="color:var(--purple)">${vix}</div><div class="ind-sub">CBOE Volatility Index</div></div>
+        <div class="ind-box"><div class="ind-label" style="color:var(--cu-lt)">Gold Spot</div><div class="ind-val" style="color:var(--cu-lt)">${gold}</div><div class="ind-sub">$/oz · COMEX GC=F</div></div>
+        <div class="ind-box"><div class="ind-label" style="color:var(--teal)">Cu/Gold Ratio</div><div class="ind-val" style="color:var(--teal)">${cuGold}</div><div class="ind-sub">Risk appetite proxy</div></div>
+      </div>
+    </div>
+
+    <!-- SPARKLINE -->
+    <div class="section-card">
+      <div class="section-title">COPPER PRICE · 90-DAY HISTORY</div>
+      <div class="section-sub">Spot price trajectory leading into this prediction</div>
+      <div class="chart-wrap"><canvas id="sparkCanvas"></canvas></div>
+    </div>
+
+    <!-- SIGNAL DRIVERS -->
+    <div class="section-card">
+      <div class="section-title">SIGNAL DRIVERS</div>
+      <div class="section-sub">Feature contribution to directional probability · β · x_std</div>
+      <div class="driver-rows">${driverHTML}</div>
+    </div>
+
+    <!-- MODEL PERFORMANCE -->
+    <div class="section-card">
+      <div class="section-title">MODEL PERFORMANCE</div>
+      <div class="section-sub">5-fold time-series cross-validation · out-of-sample test set</div>
+      <div class="metrics-grid">
+        <div class="metric-box"><div class="metric-label">ROC-AUC</div><div class="metric-val">${auc}</div></div>
+        <div class="metric-box"><div class="metric-label">Accuracy</div><div class="metric-val">${acc}</div></div>
+        <div class="metric-box"><div class="metric-label">CV AUC Mean</div><div class="metric-val">${cvmu}</div></div>
+        <div class="metric-box"><div class="metric-label">CV AUC Std</div><div class="metric-val">${cvsd}</div></div>
+      </div>
+    </div>
+
+    <!-- HOW THE MODEL WORKS TOGGLE -->
+    <div class="explain-toggle" id="explainToggle" onclick="toggleExplain()">
+      <div class="explain-toggle-left">
+        <div class="explain-toggle-icon">🔬</div>
+        <div>
+          <div class="explain-toggle-title">HOW THE MODEL WORKS</div>
+          <div class="explain-toggle-desc">Variable impact · probability limits · what-if scenarios · correlation matrix · mathematical foundations</div>
+        </div>
+      </div>
+      <div class="explain-toggle-arrow" id="explainArrow">▼</div>
+    </div>
+
+    <!-- EXPLAIN PANEL (hidden by default) -->
+    <div class="explain-panel" id="explainPanel"></div>
+  `;
+
+  // build sparkline
+  const sparkline = pred.sparkline || [];
+  if(sparkline.length){
+    const ctx = document.getElementById("sparkCanvas").getContext("2d");
+    sparkChart = new Chart(ctx,{
+      type:"line",
+      data:{
+        labels: sparkline.map(s=>s.date),
+        datasets:[{
+          data: sparkline.map(s=>s.price),
+          borderColor:"#F5A623",borderWidth:1.5,
+          pointRadius:0,fill:true,tension:0.3,
+          backgroundColor:(ctx2)=>{
+            const g=ctx2.chart.ctx.createLinearGradient(0,0,0,220);
+            g.addColorStop(0,"#F5A62322");g.addColorStop(1,"#F5A62300");return g;
+          }
+        }]
+      },
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{
+          backgroundColor:"#0A0C10",borderColor:"#1A2030",borderWidth:1,
+          titleColor:"#5A6478",bodyColor:"#E6E8F0",
+          callbacks:{label:c3=>"$"+Number(c3.parsed.y).toFixed(4)}
+        }},
+        scales:{
+          x:{display:false},
+          y:{grid:{color:"#1A203060"},
+            ticks:{color:"#5A6478",font:{family:"DM Mono",size:9},
+              callback:v=>"$"+Number(v).toFixed(2)}}
+        }
+      }
+    });
+  }
+
+  // store data for explain panel
+  window._explainData = { pred, met, sens, lag, exp, h, isUp, prob, probNum, dir };
+}
+
+/* ─────────────────────────────────────────────────────────────── */
+/*  EXPLAIN PANEL TOGGLE                                            */
+/* ─────────────────────────────────────────────────────────────── */
+function toggleExplain(){
+  const toggle = document.getElementById("explainToggle");
+  const panel  = document.getElementById("explainPanel");
+  const isOpen = panel.classList.contains("open");
+
+  if(isOpen){
+    panel.classList.remove("open");
+    toggle.classList.remove("open");
+    if(heatmapChart){ heatmapChart.destroy(); heatmapChart=null; }
+  } else {
+    toggle.classList.add("open");
+    buildExplainPanel(panel, window._explainData);
+    panel.classList.add("open");
+    setTimeout(()=>panel.scrollIntoView({behavior:"smooth",block:"start"}), 80);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────── */
+/*  BUILD EXPLAIN PANEL SECTIONS                                    */
+/* ─────────────────────────────────────────────────────────────── */
+function buildExplainPanel(panel, data){
+  const { pred, met, sens, lag, exp, h, isUp, prob, probNum, dir } = data;
+  const drivers = pred.drivers || [];
+
+  panel.innerHTML = `
+    ${buildS1_VariableImpact(drivers, pred)}
+    ${buildS2_WhyProbability(pred, prob, dir)}
+    ${buildS3_Sensitivity(sens, prob, probNum)}
+    ${buildS4_Correlation(lag, exp)}
+    ${buildS5_MathProduct(exp, met)}
+  `;
+
+  // animate bars after render
+  requestAnimationFrame(()=>{
+    panel.querySelectorAll("[data-w]").forEach(el=>{
+      el.style.width = el.dataset.w + "%";
+    });
+  });
+
+  // build heatmap canvas
+  buildHeatmap(exp);
+}
+
+/* ── S1: Variable Impact ── */
+function buildS1_VariableImpact(drivers, pred){
+  const maxAbs = drivers.reduce((m,dr)=>Math.max(m,Math.abs(dr.value||0)), 0.001);
+
+  const impactRows = drivers.map(dr=>{
+    const pct = Math.round(Math.abs(dr.value||0)/maxAbs*100);
+    const cls = dr.bullish ? "bull" : "bear";
+    const sign = dr.bullish ? "+" : "−";
+    return `<div class="impact-row">
+      <div class="impact-label">${dr.label||dr.feature}</div>
+      <div class="impact-track">
+        <div class="impact-bar ${cls}" data-w="${pct}" style="width:0%"></div>
+      </div>
+      <div class="impact-pct ${cls}">${sign}${dr.pct||"0"}%</div>
+    </div>`;
+  }).join("");
+
+  // composite signals
+  const demandFeats  = ["pmi_dev","pmi_chg3m","bdi_ret1_roll30","bdi_ret1_roll7","bdi_ret1"];
+  const finFeats     = ["usd_ret1","usd_ret1_roll7","usd_ret1_roll30"];
+  const supplyFeats  = ["inventory_ret1","inventory_ret1_roll7","inventory_ret1_roll30"];
+  const riskFeats    = ["vix_ret1","vix_roll30","vix"];
+  const cftcFeats    = ["cftc_net","cftc_net_chg4w"];
+
+  function compositeScore(feats){
+    let sum=0, total=0;
+    drivers.forEach(dr=>{
+      if(feats.includes(dr.feature)){
+        sum += (dr.bullish?1:-1) * Math.abs(dr.value||0);
+        total += Math.abs(dr.value||0);
+      }
+    });
+    return total>0 ? ((sum/total+1)/2*100) : 50;
+  }
+
+  const demandScore   = compositeScore(demandFeats);
+  const finScore      = 100 - compositeScore(finFeats); // invert: high USD = bearish
+  const supplyScore   = 100 - compositeScore(supplyFeats); // invert: high inv = bearish
+  const riskScore     = 100 - compositeScore(riskFeats);   // invert: high VIX = bearish
+  const cftcScore     = compositeScore(cftcFeats);          // high net longs = bullish
+
+  return `<div class="exp-section">
+    <div class="exp-section-hdr">
+      <div class="exp-section-num">S1</div>
+      <div>
+        <div class="exp-section-title">VARIABLE IMPACT</div>
+        <div class="exp-section-desc">How much each indicator pushes the probability up or down</div>
+      </div>
+    </div>
+    <div class="exp-body">
+      <div class="impact-legend">
+        <div class="impact-legend-item"><div class="impact-legend-dot" style="background:var(--up)"></div>Bullish push → raises probability</div>
+        <div class="impact-legend-item"><div class="impact-legend-dot" style="background:var(--dn)"></div>Bearish drag → lowers probability</div>
+      </div>
+      <div class="impact-chart">${impactRows}</div>
+      <div class="composite-strip" style="grid-template-columns:repeat(5,1fr)">
+        <div class="composite-card">
+          <div class="composite-label demand">📈 Demand Signal</div>
+          <div class="composite-gauge"><div class="composite-gauge-fill demand" data-w="${demandScore.toFixed(0)}" style="width:0%"></div></div>
+          <div class="composite-val">${demandScore.toFixed(0)}%</div>
+          <div class="composite-sub">PMI momentum + BDI shipping trend<br>Higher = stronger demand outlook</div>
+        </div>
+        <div class="composite-card">
+          <div class="composite-label financial">💵 Financial Pressure</div>
+          <div class="composite-gauge"><div class="composite-gauge-fill financial" data-w="${finScore.toFixed(0)}" style="width:0%"></div></div>
+          <div class="composite-val">${finScore.toFixed(0)}%</div>
+          <div class="composite-sub">USD strength (inverse signal)<br>Lower = less currency headwind</div>
+        </div>
+        <div class="composite-card">
+          <div class="composite-label supply">🏭 Supply Constraint</div>
+          <div class="composite-gauge"><div class="composite-gauge-fill supply" data-w="${supplyScore.toFixed(0)}" style="width:0%"></div></div>
+          <div class="composite-val">${supplyScore.toFixed(0)}%</div>
+          <div class="composite-sub">LME inventory change<br>Lower = more supply pressure</div>
+        </div>
+        <div class="composite-card">
+          <div class="composite-label" style="color:var(--purple)">😨 Risk Sentiment</div>
+          <div class="composite-gauge"><div class="composite-gauge-fill" style="background:var(--purple)" data-w="${riskScore.toFixed(0)}" style="width:0%"></div></div>
+          <div class="composite-val" style="color:var(--purple)">${riskScore.toFixed(0)}%</div>
+          <div class="composite-sub">VIX level &amp; trend (inverse)<br>Higher = calmer markets</div>
+        </div>
+        <div class="composite-card">
+          <div class="composite-label" style="color:var(--teal)">📋 CFTC Positioning</div>
+          <div class="composite-gauge"><div class="composite-gauge-fill" style="background:var(--teal)" data-w="${cftcScore.toFixed(0)}" style="width:0%"></div></div>
+          <div class="composite-val" style="color:var(--teal)">${cftcScore.toFixed(0)}%</div>
+          <div class="composite-sub">Speculative net longs<br>Higher = more bullish bets</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── S2: Why Probability Is Not Higher/Lower ── */
+function buildS2_WhyProbability(pred, prob, dir){
+  const limiting = pred.limiting_factors || [];
+  const drivers  = pred.drivers || [];
+  const probN    = parseFloat(prob);
+
+  const cap = dir==="UP"
+    ? `Probability is capped at ${prob}% — not higher — because:`
+    : `Probability is ${prob}% down — not lower — because these bullish signals resist the trend:`;
+
+  const otherSide = dir==="UP"
+    ? drivers.filter(d=>!d.bullish)
+    : drivers.filter(d=>d.bullish);
+
+  const factorHTML = (limiting.length ? limiting.map(f=>`
+    <div class="why-factor">
+      <div class="why-factor-dot bear"></div>
+      <div>${f}</div>
+    </div>`) : otherSide.slice(0,3).map(d=>`
+    <div class="why-factor">
+      <div class="why-factor-dot ${d.bullish?"bull":"bear"}"></div>
+      <div><strong style="color:var(--text)">${d.label}</strong> is acting as a ${d.bullish?"tailwind":"headwind"} (${d.strength.toLowerCase()} signal, ${d.pct}% weight)</div>
+    </div>`)).join("");
+
+  const zScore = pred.z_score != null ? pred.z_score : null;
+  const zNote  = zScore!=null
+    ? `The log-odds score Z = ${zScore} maps to P = 1/(1+e^{-${zScore}}) = ${prob}%. Pushing Z further would require the conflicting signals above to reverse.`
+    : "";
+
+  return `<div class="exp-section">
+    <div class="exp-section-hdr">
+      <div class="exp-section-num">S2</div>
+      <div>
+        <div class="exp-section-title">WHY PROBABILITY IS NOT ${dir==="UP"?"HIGHER":"LOWER"}</div>
+        <div class="exp-section-desc">Conflicting signals that constrain the model's conviction</div>
+      </div>
+    </div>
+    <div class="exp-body">
+      <div class="why-box">
+        <div class="why-headline">"${cap}"</div>
+        <div class="why-factors">${factorHTML||'<div class="why-factor"><div class="why-factor-dot bull"></div><div>No significant conflicting signals detected — all major drivers are aligned.</div></div>'}</div>
+        ${zNote?`<div class="why-note">🧮 ${zNote}</div>`:""}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── S3: Sensitivity / What-If ── */
+function buildS3_Sensitivity(sens, baseProb, baseProbNum){
+  const baseProbN = parseFloat(baseProb);
+  const sensHTML = sens.slice(0,8).map(s=>{
+    const newPct = s.new_prob_pct;
+    const delta  = s.prob_change;
+    const fillW  = Math.min(100, newPct);
+    const cls    = s.effect==="bullish" ? "bull" : "bear";
+    const deltaSign = delta>=0 ? "+" : "";
+
+    return `<div class="sens-card">
+      <div class="sens-card-top">
+        <div class="sens-feature">${s.label}</div>
+        <div class="sens-effect-badge ${s.effect}">${s.effect==="bullish"?"↑ Bullish":"↓ Bearish"}</div>
+      </div>
+      <div class="sens-interpretation">${s.interpretation}</div>
+      <div class="sens-bar-row">
+        <div class="sens-base-label">${baseProbN.toFixed(0)}%</div>
+        <div class="sens-track">
+          <div class="sens-base-mark" style="left:${baseProbNum}%"></div>
+          <div class="sens-fill ${cls}" data-w="${fillW}" style="width:0%"></div>
+        </div>
+        <div class="sens-new-prob" style="color:${s.effect==='bullish'?'var(--up)':'var(--dn)'}">
+          ${newPct.toFixed(1)}%
+        </div>
+        <div class="sens-delta ${delta>=0?'pos':'neg'}">${deltaSign}${delta.toFixed(1)}pp</div>
+      </div>
+    </div>`;
+  }).join("");
+
+  return `<div class="exp-section">
+    <div class="exp-section-hdr">
+      <div class="exp-section-num">S3</div>
+      <div>
+        <div class="exp-section-title">WHAT CHANGES PROBABILITY</div>
+        <div class="exp-section-desc">If one indicator shifts by 1 standard deviation, how does the forecast change?</div>
+      </div>
+    </div>
+    <div class="exp-body">
+      <div class="sensitivity-grid">${sensHTML||'<div class="empty-note">No sensitivity data</div>'}</div>
+    </div>
+  </div>`;
+}
+
+/* ── S4: Correlation + Leading Indicators ── */
+function buildS4_Correlation(lag, exp){
+  const leaders   = (lag.strongest_leaders||[]).slice(0,6);
+  const heatmap   = exp.correlation_heatmap||{};
+  const mcPairs   = exp.multicollinearity||[];
+
+  const lagHTML = leaders.map(l=>{
+    const c = l.correlation;
+    const pct = Math.round(Math.abs(c)*100);
+    const cls = c>=0 ? "pos" : "neg";
+    const sign = c>=0 ? "+" : "";
+    return `<div class="lag-card">
+      <div class="lag-card-top">
+        <div class="lag-feature">${l.label}</div>
+        <div class="lag-badge">leads ${l.best_lag}d</div>
+      </div>
+      <div class="lag-corr-val ${cls}">${sign}${c.toFixed(3)}</div>
+      <div class="lag-bar-wrap"><div class="lag-bar-fill ${cls}" data-w="${pct}" style="width:0%"></div></div>
+      <div class="lag-desc">A 1% change in this indicator today predicts copper direction in ${l.best_lag} days
+        with ${Math.abs(c)>0.15?"strong":"moderate"} correlation (r=${sign}${c.toFixed(3)}).</div>
+    </div>`;
+  }).join("");
+
+  const mcHTML = mcPairs.length ? mcPairs.slice(0,3).map(pair=>`
+    <div style="display:flex;align-items:flex-start;gap:10px;font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:8px">
+      <span style="color:var(--dn);flex-shrink:0">⚠</span>
+      <span><strong style="color:var(--text)">${pair.label_a}</strong> ↔ <strong style="color:var(--text)">${pair.label_b}</strong>
+      — correlation ${pair.correlation>0?"+":""}${pair.correlation} (may cause unstable weights)</span>
+    </div>`).join("") : `<div style="font-family:var(--mono);font-size:9px;color:var(--muted)">No significant multicollinearity detected.</div>`;
+
+  return `<div class="exp-section">
+    <div class="exp-section-hdr">
+      <div class="exp-section-num">S4</div>
+      <div>
+        <div class="exp-section-title">CORRELATION MATRIX & LEADING INDICATORS</div>
+        <div class="exp-section-desc">Which variables predict copper in the future · and how they relate to each other</div>
+      </div>
+    </div>
+    <div class="exp-body">
+      <div style="font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:16px">Leading indicator strength · Corr(X today, Copper in N days)</div>
+      <div class="lag-corr-grid">${lagHTML||'<div class="empty-note">No lag data</div>'}</div>
+
+      <div style="margin-top:28px;margin-bottom:16px;font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)">Feature Correlation Heatmap</div>
+      <div class="heatmap-wrap">
+        <canvas id="heatmapCanvas" style="max-width:100%"></canvas>
+      </div>
+
+      <div style="margin-top:24px;margin-bottom:12px;font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)">Multicollinearity Warnings</div>
+      ${mcHTML}
+    </div>
+  </div>`;
+}
+
+/* ── S5: Math → Product ── */
+function buildS5_MathProduct(exp, met){
+  const coefTable = (exp.coef_table||[]).slice(0,8);
+  const steps     = exp.math_steps||[];
+
+  // Map 6 key math concepts to UI features
+  const concepts = [
+    {
+      icon:"📈",concept:"Returns & Moving Avg",
+      formula:"R_t = ln(P_t / P_{t-1})",
+      product:"<strong>Momentum cards</strong> — daily log-returns and 7/30-day rolling averages filter noise from signal. A single-day spike is noise; a 7-day trend is signal."
+    },
+    {
+      icon:"⏱",concept:"Lag (Leading Indicator)",
+      formula:"Corr(X_t, Copper_{t+30})",
+      product:"<strong>Leading indicator chart</strong> — BDI today predicts copper 7-15 days ahead. PMI today predicts 30 days ahead. This lag gives the model its forecasting edge."
+    },
+    {
+      icon:"⚖️",concept:"Standardisation (Z-score)",
+      formula:"Z = (X − μ) / σ",
+      product:"<strong>Equal weighting</strong> — without this, USD (≈100) would dominate copper (≈4.2) just by scale. Z-score normalises every feature to the same unit."
+    },
+    {
+      icon:"🧮",concept:"Logistic Function",
+      formula:"P = 1 / (1 + e^{−Z})",
+      product:"<strong>Probability %</strong> — converts the raw linear score Z into a number between 0 and 100. Z=0 → 50%. Z=2 → 88%. This is the final forecast number."
+    },
+    {
+      icon:"📊",concept:"Linear Combination",
+      formula:"Z = β₀ + Σ βᵢ · xᵢ",
+      product:"<strong>Driver bars</strong> — each Cᵢ = βᵢ · xᵢ_std is one bar. The sum of all bars equals Z. Positive = bullish push. Negative = bearish drag."
+    },
+    {
+      icon:"⚠️",concept:"Multicollinearity",
+      formula:"X₁ ≈ X₂ → unstable β",
+      product:"<strong>Conflicting signals warning</strong> — when two features are highly correlated (e.g. 7d and 30d momentum), the model can't separate their effects. Coefficients may flip sign unexpectedly."
+    },
+    {
+      icon:"😨",concept:"VIX (Fear Gauge)",
+      formula:"VIX = E[σ_{30d}] × 100",
+      product:"<strong>Risk Sentiment card</strong> — VIX above 20 signals elevated fear; above 30 signals crisis. As a bearish input, high VIX reduces UP probability because commodity demand contracts when markets are stressed."
+    },
+    {
+      icon:"📋",concept:"CFTC Net Positioning",
+      formula:"Net = Longs − Shorts (spec.)",
+      product:"<strong>CFTC Positioning card</strong> — net speculative longs in copper futures. Strong positive positioning is historically bullish; extreme crowding can precede reversals. Acts as a sentiment leading indicator."
+    },
+  ];
+
+  const conceptHTML = concepts.map(c=>`<div class="math-card">
+    <div class="math-icon">${c.icon}</div>
+    <div class="math-concept">${c.concept}</div>
+    <div class="math-formula">${c.formula}</div>
+    <div class="math-product">${c.product}</div>
+  </div>`).join("");
+
+  const coefHTML = coefTable.map(row=>{
+    const cls = row.beta>0 ? "pos" : "neg";
+    const sign = row.beta>0 ? "+" : "";
+    return `<tr>
+      <td>${row.label}</td>
+      <td><span class="coef-beta ${cls}">${sign}${row.beta.toFixed(4)}</span></td>
+      <td style="color:var(--muted)">${row.mean.toFixed(5)}</td>
+      <td style="color:var(--muted)">${row.std.toFixed(5)}</td>
+      <td><span style="font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:3px;
+        background:${row.bullish?"#00D68F15":"#FF3B5C15"};
+        color:${row.bullish?"var(--up)":"var(--dn)"};
+        border:1px solid ${row.bullish?"#00D68F30":"#FF3B5C30"}">${row.bullish?"↑ Bullish":"↓ Bearish"}</span></td>
+    </tr>`;
+  }).join("");
+
+  const accuracy = met.accuracy!=null ? (Number(met.accuracy)*100).toFixed(1)+"%" : "—";
+  const auc      = met.roc_auc!=null  ? Number(met.roc_auc).toFixed(3) : "—";
+  const nTrain   = met.n_train!=null  ? met.n_train.toLocaleString()    : "—";
+  const nTest    = met.n_test!=null   ? met.n_test.toLocaleString()     : "—";
+
+  return `<div class="exp-section">
+    <div class="exp-section-hdr">
+      <div class="exp-section-num">S5</div>
+      <div>
+        <div class="exp-section-title">MATHEMATICS → PRODUCT</div>
+        <div class="exp-section-desc">How each statistical concept becomes a visible feature in the interface</div>
+      </div>
+    </div>
+    <div class="exp-body">
+      <div class="math-grid">${conceptHTML}</div>
+
+      <div style="margin-top:28px;margin-bottom:16px;font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)">
+        Model Coefficients (β) — trained on ${nTrain} samples, tested on ${nTest}
+      </div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:16px;line-height:1.8">
+        Model: ${exp.model_type||"Logistic Regression"} · Intercept β₀ = ${exp.intercept!=null?exp.intercept.toFixed(4):"—"} ·
+        Accuracy ${accuracy} · AUC ${auc}
+      </div>
+      <div class="coef-table-wrap">
+        <table class="coef-table">
+          <thead><tr>
+            <th>Feature</th><th>β (weight)</th><th>Mean (μ)</th><th>Std Dev (σ)</th><th>Signal</th>
+          </tr></thead>
+          <tbody>${coefHTML}</tbody>
+        </table>
+      </div>
+      ${exp.multicollinearity&&exp.multicollinearity.length?`
+      <div class="mc-warning">
+        <strong>⚠ Multicollinearity Note:</strong> ${exp.multicollinearity.length} feature pair(s) with |r| > 0.80 detected.
+        Coefficients for these features may be unstable — their individual β values can shift significantly
+        between training runs even if the combined prediction remains stable. This is expected with
+        rolling-window features (7d and 30d of the same series are inherently correlated).
+      </div>` : ""}
+    </div>
+  </div>`;
+}
+
+/* ── HEATMAP (Chart.js matrix emulation via scatter) ── */
+function buildHeatmap(exp){
+  const hm = exp.correlation_heatmap;
+  if(!hm || !hm.matrix || !hm.features) return;
+
+  const feats   = hm.features;
+  const labels  = hm.labels || feats;
+  const matrix  = hm.matrix;
+  const n       = feats.length;
+
+  // Build scatter dataset where each point is a cell
+  const data = [];
+  for(let r=0;r<n;r++){
+    for(let c2=0;c2<n;c2++){
+      const val = matrix[r][c2];
+      if(val!=null) data.push({x:c2, y:n-1-r, v:val});
+    }
+  }
+
+  function corrColor(v){
+    if(v==null) return "rgba(30,40,60,0.8)";
+    const abs = Math.min(1, Math.abs(v));
+    if(v>0) return `rgba(0,214,143,${0.15+abs*0.75})`;
+    return `rgba(255,59,92,${0.15+abs*0.75})`;
+  }
+
+  const canvas = document.getElementById("heatmapCanvas");
+  if(!canvas) return;
+
+  // Set canvas size proportional
+  const cellSize = Math.max(20, Math.min(36, Math.floor(700/n)));
+  canvas.width  = n * cellSize + 140;
+  canvas.height = n * cellSize + 80;
+
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  const left = 140, top = 10, cs = cellSize;
+
+  // Draw cells
+  for(let r=0;r<n;r++){
+    for(let c2=0;c2<n;c2++){
+      const val = matrix[r][c2];
+      const x   = left + c2*cs;
+      const y   = top  + r*cs;
+      ctx.fillStyle = corrColor(val);
+      ctx.fillRect(x+1, y+1, cs-2, cs-2);
+      // value text (only if cell large enough)
+      if(cs>=28 && val!=null){
+        ctx.fillStyle = "rgba(230,232,240,0.7)";
+        ctx.font = `${Math.max(6,cs/4.5)}px 'DM Mono', monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(val.toFixed(2), x+cs/2, y+cs/2);
+      }
+    }
+  }
+
+  // Row labels (left)
+  ctx.fillStyle = "#5A6478";
+  ctx.font = `${Math.max(7,cs/4)}px 'DM Mono', monospace`;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for(let r=0;r<n;r++){
+    const shortLabel = (labels[r]||feats[r]).replace(" · ","·").slice(0,18);
+    ctx.fillText(shortLabel, left-6, top+r*cs+cs/2);
+  }
+
+  // Col labels (top, rotated)
+  ctx.save();
+  ctx.fillStyle = "#5A6478";
+  ctx.font = `${Math.max(7,cs/4)}px 'DM Mono', monospace`;
+  ctx.textAlign = "left";
+  for(let c2=0;c2<n;c2++){
+    const shortLabel = (labels[c2]||feats[c2]).replace(" · ","·").slice(0,14);
+    ctx.save();
+    ctx.translate(left+c2*cs+cs/2, top-4);
+    ctx.rotate(-Math.PI/4);
+    ctx.fillText(shortLabel, 0, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+async function doLogout(){
+  await fetch("/api/logout",{method:"POST"});
+  window.location.href="/";
+}
+
+fetchPrediction(30);
+</script>
+<!-- ═══ PREMIUM TICKER BAR ═══════════════════════════════════════ -->
+<style>
+/* ════════════════════════════════════════════════════════
+   PREMIUM TICKER BAR  — fixed bottom, Bloomberg-style
+   ════════════════════════════════════════════════════════ */
+#ticker-bar{position:fixed;bottom:0;left:0;right:0;height:38px;z-index:9999;
+  background:linear-gradient(180deg,#08090d 0%,#060709 100%);
+  border-top:1px solid #1a2030;overflow:hidden;display:flex;align-items:center;user-select:none}
+#ticker-badge{flex-shrink:0;display:flex;align-items:center;gap:7px;padding:0 18px 0 16px;
+  height:100%;border-right:1px solid #1a2030;
+  background:linear-gradient(90deg,#0f1218,#08090d);z-index:2}
+#ticker-badge-dot{width:6px;height:6px;border-radius:50%;background:#F5A623;
+  box-shadow:0 0 7px #F5A623aa;animation:tkpulse 2.8s ease-in-out infinite}
+@keyframes tkpulse{0%,100%{opacity:0.5;box-shadow:0 0 4px #F5A623aa}50%{opacity:1;box-shadow:0 0 12px #F5A623}}
+#ticker-badge-text{font-family:'Bebas Neue','Arial Narrow',sans-serif;
+  font-size:12px;letter-spacing:2.5px;color:#F5A623}
+#ticker-ts{flex-shrink:0;padding:0 14px;height:100%;display:flex;align-items:center;
+  border-left:1px solid #1a2030;font-family:'DM Mono','Courier New',monospace;
+  font-size:9px;letter-spacing:1px;color:#3a4458;
+  background:linear-gradient(270deg,#0f1218,#08090d);z-index:2}
+#ticker-overflow{flex:1;overflow:hidden;height:100%;position:relative}
+#ticker-track{display:inline-flex;align-items:center;height:100%;white-space:nowrap;
+  will-change:transform;animation:tkscroll 40s linear infinite}
+#ticker-track:hover{animation-play-state:paused}
+@keyframes tkscroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.tk-item{display:inline-flex;align-items:center;gap:8px;padding:0 24px 0 0;
+  font-family:'DM Mono','Courier New',monospace;font-size:11px;letter-spacing:0.3px;
+  cursor:default;transition:opacity 0.2s}
+.tk-item:hover{opacity:0.75}
+.tk-sep{display:inline-block;width:1px;height:16px;background:#1a2030;
+  margin-right:24px;vertical-align:middle;flex-shrink:0}
+.tk-label{font-size:8px;letter-spacing:2px;text-transform:uppercase;color:#3a4458;margin-right:2px}
+.tk-val{font-size:11.5px;font-weight:500;color:#c8ccd8;transition:color 0.4s}
+.tk-val.tk-up{color:#00D68F}.tk-val.tk-dn{color:#FF3B5C}.tk-val.tk-flat{color:#F5A623}
+.tk-chg{font-size:9px;transition:color 0.4s}
+.tk-chg.tk-up{color:#00D68Faa}.tk-chg.tk-dn{color:#FF3B5Caa}.tk-chg.tk-flat{color:#F5A623aa}
+@keyframes tkflash{0%{background:#F5A62318}100%{background:transparent}}
+.tk-item.flashing{animation:tkflash 0.6s ease}
+body{padding-bottom:38px}
+</style>
+<div id="ticker-bar">
+  <div id="ticker-badge">
+    <div id="ticker-badge-dot"></div>
+    <div id="ticker-badge-text">LIVE</div>
+  </div>
+  <div id="ticker-overflow">
+    <div id="ticker-track"></div>
+  </div>
+  <div id="ticker-ts">--:-- UTC</div>
+</div>
+<script>
+(function(){
+  const SCROLL_SPD=52;
+  let _prev={},_data={copper:null,usd:null,bdi:null,lme:null,pmi:null,vix:null,gold:null,cftc_net:null,ts:null};
+  const ITEMS=[
+    {id:"tk-cu",  label:"COPPER",    key:"copper",   fmt:v=>v!=null?"$"+v.toFixed(4):"—",     sfx:" $/lb", hasDelta:true},
+    {id:"tk-usd", label:"DXY",       key:"usd",      fmt:v=>v!=null?v.toFixed(2):"—",          sfx:"",      hasDelta:true},
+    {id:"tk-bdi", label:"BDI",       key:"bdi",      fmt:v=>v!=null?Math.round(v).toLocaleString():"—",sfx:"",hasDelta:false},
+    {id:"tk-lme", label:"LME INV",   key:"lme",      fmt:v=>v!=null?Math.round(v).toLocaleString()+"t":"—",sfx:"",hasDelta:false},
+    {id:"tk-pmi", label:"CHINA PMI", key:"pmi",      fmt:v=>v!=null?v.toFixed(1):"—",          sfx:"",      hasDelta:false,
+     colorFn:v=>v==null?"":v>50?"tk-up":v<50?"tk-dn":"tk-flat"},
+    {id:"tk-vix", label:"VIX",       key:"vix",      fmt:v=>v!=null?v.toFixed(2):"—",          sfx:"",      hasDelta:true,
+     colorFn:v=>v==null?"":v>25?"tk-dn":v<15?"tk-up":"tk-flat"},
+    {id:"tk-gld", label:"GOLD",      key:"gold",     fmt:v=>v!=null?"$"+v.toFixed(0):"—",      sfx:" /oz",  hasDelta:true},
+    {id:"tk-cftc",label:"CFTC NET",  key:"cftc_net", fmt:v=>v!=null?(v*100).toFixed(1)+"%":"—",sfx:"",      hasDelta:false,
+     colorFn:v=>v==null?"":v>0?"tk-up":v<0?"tk-dn":"tk-flat"},
+    {id:"tk-ts",  label:"UPDATED",   key:"ts",       fmt:v=>v||"—",                             sfx:"",      hasDelta:false,colorFn:()=>""},
+  ];
+  function cls(v,prev,fn){
+    if(fn)return fn(v);
+    if(v==null||prev==null)return"tk-flat";
+    if(v>prev*1.0001)return"tk-up";
+    if(v<prev*0.9999)return"tk-dn";
+    return"tk-flat";
+  }
+  function chgStr(v,prev){
+    if(v==null||prev==null)return"";
+    const d=(v-prev)/prev*100;
+    return(d>=0?"▲":"▼")+Math.abs(d).toFixed(2)+"%";
+  }
+  function buildHTML(data){
+    return ITEMS.map(it=>{
+      const v=data[it.key],p=_prev[it.key];
+      const c=cls(v,p,it.colorFn),chg=it.hasDelta?chgStr(v,p):"";
+      return`<div class="tk-item" id="${it.id}"><span class="tk-label">${it.label}</span>`+
+             `<span class="tk-val ${c}">${it.fmt(v)}${it.sfx}</span>`+
+             (chg?`<span class="tk-chg ${c}">${chg}</span>`:"")+
+             `</div><div class="tk-sep"></div>`;
+    }).join("");
+  }
+  function render(data){
+    const tr=document.getElementById("ticker-track");
+    if(!tr)return;
+    const inner=buildHTML(data);
+    tr.innerHTML=inner+inner;
+    const dur=Math.round(tr.scrollWidth/2/SCROLL_SPD);
+    tr.style.animationDuration=dur+"s";
+  }
+  function update(inc){
+    let changed=false;
+    Object.keys(inc).forEach(k=>{
+      if(inc[k]!==undefined&&inc[k]!==_data[k]){_prev[k]=_data[k];_data[k]=inc[k];changed=true;}
+    });
+    if(changed)render(_data);
+    const ts=document.getElementById("ticker-ts");
+    if(ts&&_data.ts)ts.textContent=_data.ts;
+  }
+  function connectSSE(){
+    window._sseConn=new EventSource("/stream");const es=window._sseConn;
+    es.onmessage=e=>{
+      try{
+        const d=JSON.parse(e.data),rt=d.realtime||{};
+        update({copper:rt.copper??null,usd:rt.usd??null,bdi:rt.bdi??null,
+                lme:rt.lme??null,pmi:rt.pmi??null,
+                vix:rt.vix??null,gold:rt.gold??null,cftc_net:rt.cftc_net??null,
+                ts:rt.ts||d.ts||null});
+      }catch(err){}
+    };
+    es.onerror=()=>{es.close();setTimeout(pollREST,12000);};
+  }
+  async function pollREST(){
+    try{const r=await fetch("/api/prices");if(r.ok){const rt=await r.json();
+      update({copper:rt.copper??null,usd:rt.usd??null,bdi:rt.bdi??null,
+              lme:rt.lme??null,pmi:rt.pmi??null,
+              vix:rt.vix??null,gold:rt.gold??null,cftc_net:rt.cftc_net??null,
+              ts:rt.ts||null});}}catch(e){}
+    setTimeout(pollREST,30000);
+  }
+  render(_data);
+  connectSSE();
+  pollREST();
+})();
+</script>
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<!-- ── HUB BACK TRANSITION ─────────────────────────────── -->
+<style>
+#back-overlay{
+  position:fixed;inset:0;z-index:8999;
+  background:#06070A;
+  opacity:0;pointer-events:none;
+  transition:opacity 0.18s ease;
+}
+#back-overlay.show{opacity:1;pointer-events:all}
+</style>
+<div id="back-overlay"></div>
+<script>
+(function(){
+  function goHub(e){
+    var el = e.currentTarget;
+    var href = el.getAttribute('href');
+    if(!href || href === '#') return;
+    e.preventDefault();
+    if(window._sseConn){ window._sseConn.close(); window._sseConn=null; }
+    var ov = document.getElementById('back-overlay');
+    if(ov) ov.classList.add('show');
+    setTimeout(function(){ window.location.href = href; }, 170);
+  }
+  // intercept logo + nav-back
+  document.querySelectorAll('a.logo, a.nav-back').forEach(function(a){
+    a.addEventListener('click', goHub);
+  });
+})();
+</script>
+
+</body>
+</html>
